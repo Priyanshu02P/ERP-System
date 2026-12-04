@@ -1,5 +1,5 @@
 from datetime import date
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy.orm import Session
 
@@ -14,7 +14,9 @@ from app.quality.inspection.schemas import QualityInspectionCreate, QualityInspe
 from app.wms.inventory.schemas import InventoryCreate
 from app.shared.base_service import BaseService
 from app.wms.inventory.service import InventoryService
-from app.shared.exceptions import ConflictError, ValidationError
+from app.shared.exceptions import ConflictError, PermissionDeniedError, ValidationError
+from app.shared.security.identity import enforce_sod, resolve_actor_identity
+from app.shared.security.policy import Principal
 from app.shared.transaction_logger import log_transaction, TransactionAction
 
 _STOCK_DISPOSITIONS = (QCItemDisposition.ACCEPT, QCItemDisposition.DEVIATION)
@@ -107,7 +109,7 @@ class QualityInspectionService(BaseService[QualityInspection]):
     # Creation
     # ------------------------------------------------------------------ #
 
-    def create_qc(self, data: QualityInspectionCreate) -> QualityInspection:
+    def create_qc(self, data: QualityInspectionCreate, actor: Optional[Principal] = None) -> QualityInspection:
         grn = self.grn_repository.get(data.grn_id)
         if grn is None:
             raise ValidationError(f"GoodsReceipt with id={data.grn_id} does not exist")
@@ -118,6 +120,44 @@ class QualityInspectionService(BaseService[QualityInspection]):
             )
         if self.repository.get_by_grn(grn.id) is not None:
             raise ConflictError(f"A quality inspection has already been recorded for GRN id={grn.id}")
+
+        enforce_sod(
+            rule="SoD-3",
+            conflicting_user_id=grn.received_by_user_id,
+            entity="QualityInspection",
+            entity_id=grn.id,
+            message="Segregation of duties violation: you cannot inspect a goods receipt you received.",
+            actor=actor,
+        )
+        inspector_name, inspector_user_id = resolve_actor_identity(
+            data.inspector,
+            field_name="inspector",
+            entity="QualityInspection",
+            actor=actor,
+        )
+
+        dev_approved_by: Optional[str] = None
+        dev_approved_by_user_id: Optional[int] = None
+        if data.deviation_approved_by:
+            if actor is not None:
+                if not actor.has_perm("qc:approve_deviation"):
+                    raise PermissionDeniedError("Missing permission: qc:approve_deviation", code="forbidden")
+                enforce_sod(
+                    rule="SoD-4",
+                    conflicting_user_id=inspector_user_id,
+                    entity="QualityInspection",
+                    entity_id=grn.id,
+                    message="Segregation of duties violation: you cannot approve a deviation on a QC you recorded.",
+                    actor=actor,
+                )
+                dev_approved_by, dev_approved_by_user_id = resolve_actor_identity(
+                    data.deviation_approved_by,
+                    field_name="deviation_approved_by",
+                    entity="QualityInspection",
+                    actor=actor,
+                )
+            else:
+                dev_approved_by = data.deviation_approved_by
 
         grn_items_by_id = {item.id: item for item in grn.items}
         qc_items: List[QualityInspectionItem] = []
@@ -144,10 +184,10 @@ class QualityInspectionService(BaseService[QualityInspection]):
             )
 
             # ACCEPT creates stock immediately. DEVIATION only does if this
-            # inspection already carries an approval (data.deviation_approved_by) -
+            # inspection already carries an approval (dev_approved_by) -
             # otherwise it waits for approve_deviation(). REJECT never does.
             if line.disposition == QCItemDisposition.ACCEPT or (
-                line.disposition == QCItemDisposition.DEVIATION and data.deviation_approved_by
+                line.disposition == QCItemDisposition.DEVIATION and dev_approved_by
             ):
                 self._create_inventory_for_line(grn, grn_item, qc_item)
 
@@ -158,11 +198,13 @@ class QualityInspectionService(BaseService[QualityInspection]):
         qc = QualityInspection(
             qc_number=self._generate_qc_number(),
             grn_id=grn.id,
-            inspector=data.inspector,
+            inspector=inspector_name,
+            inspector_user_id=inspector_user_id,
             inspected_at=utcnow(),
             overall_disposition=overall,
-            deviation_approved_by=data.deviation_approved_by,
-            deviation_approved_at=utcnow() if data.deviation_approved_by else None,
+            deviation_approved_by=dev_approved_by,
+            deviation_approved_by_user_id=dev_approved_by_user_id,
+            deviation_approved_at=utcnow() if dev_approved_by else None,
         )
         qc.items = qc_items
         created = self.repository.create(qc)
@@ -183,7 +225,9 @@ class QualityInspectionService(BaseService[QualityInspection]):
     # Deviation approval
     # ------------------------------------------------------------------ #
 
-    def approve_deviation(self, qc_id: int, approved_by: str) -> QualityInspection:
+    def approve_deviation(
+        self, qc_id: int, approved_by: Optional[str] = None, actor: Optional[Principal] = None
+    ) -> QualityInspection:
         qc = self.get(qc_id)
         if qc.deviation_approved_by is not None:
             raise ConflictError("This quality inspection's deviation has already been approved")
@@ -192,17 +236,34 @@ class QualityInspectionService(BaseService[QualityInspection]):
         if not pending:
             raise ConflictError("This quality inspection has no DEVIATION lines to approve")
 
+        enforce_sod(
+            rule="SoD-4",
+            conflicting_user_id=qc.inspector_user_id,
+            entity="QualityInspection",
+            entity_id=qc.id,
+            message="Segregation of duties violation: you cannot approve a deviation on a quality inspection you recorded.",
+            actor=actor,
+        )
+        approver_name, approver_user_id = resolve_actor_identity(
+            approved_by,
+            field_name="approved_by",
+            entity="QualityInspection",
+            entity_id=qc.id,
+            actor=actor,
+        )
+
         grn = self.grn_repository.get(qc.grn_id)
         for qc_item in pending:
             if qc_item.inventory_id is None:
                 self._create_inventory_for_line(grn, qc_item.grn_item, qc_item)
 
-        qc.deviation_approved_by = approved_by
+        qc.deviation_approved_by = approver_name
+        qc.deviation_approved_by_user_id = approver_user_id
         qc.deviation_approved_at = utcnow()
         updated = self.repository.update(qc)
         log_transaction(
             TransactionAction.QC_DEVIATION_APPROVE, "QualityInspection", qc.id,
-            {"qc_number": qc.qc_number, "approved_by": approved_by, "item_count": len(pending)},
+            {"qc_number": qc.qc_number, "approved_by": approver_name, "item_count": len(pending)},
         )
         return updated
 

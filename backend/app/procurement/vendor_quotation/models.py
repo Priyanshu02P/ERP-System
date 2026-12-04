@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import List, Optional, TYPE_CHECKING
 
-from sqlalchemy import String, ForeignKey, Date, DateTime, Numeric, Float, Enum as SAEnum
+from sqlalchemy import String, ForeignKey, Date, DateTime, Numeric, Float, Integer, Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.connection import Base
@@ -55,9 +55,11 @@ class VendorQuotation(Base, IDMixin, TimestampMixin):
     raw_document_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     reviewed_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    reviewed_by_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     rejected_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    rejected_by_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     rejected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     rejection_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
 

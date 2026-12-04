@@ -108,7 +108,6 @@ export default function QualityInspections({ navParams }) {
 
 function QCCreateModal({ goodsReceipts, products, prefillGrnId, onClose, onSubmit }) {
   const [grnId, setGrnId] = useState(prefillGrnId ? String(prefillGrnId) : '');
-  const [inspectedBy, setInspectedBy] = useState('');
   const [date, setDate] = useState(todayISO());
   const [notes, setNotes] = useState('');
   const [rows, setRows] = useState([]);
@@ -143,7 +142,7 @@ function QCCreateModal({ goodsReceipts, products, prefillGrnId, onClose, onSubmi
       rejection_reason: i.rejection_reason || undefined,
     }));
     if (!items.length) return;
-    onSubmit({ grn_id: Number(grnId), inspected_by: inspectedBy || undefined, inspection_date: date, notes: notes || undefined, items });
+    onSubmit({ grn_id: Number(grnId), inspection_date: date, notes: notes || undefined, items });
   };
 
   return (
@@ -159,10 +158,7 @@ function QCCreateModal({ goodsReceipts, products, prefillGrnId, onClose, onSubmi
           </div>
           <div className="form-group"><label>Inspection date</label><input type="date" required max={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} /></div>
         </div>
-        <div className="form-row-2">
-          <div className="form-group"><label>Inspected by (optional)</label><input type="text" value={inspectedBy} onChange={(e) => setInspectedBy(e.target.value)} /></div>
-          <div className="form-group"><label>Notes (optional)</label><input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
-        </div>
+        <div className="form-group"><label>Notes (optional)</label><input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
         <div className="form-subhead">Line items</div>
         {grn ? (
           <LineItemsBuilder label="Inspection results" fields={fields} rows={rows} setRows={setRows} />

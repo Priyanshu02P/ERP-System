@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import List, Optional, TYPE_CHECKING
 
-from sqlalchemy import String, ForeignKey, Date, DateTime, Numeric, Enum as SAEnum
+from sqlalchemy import String, ForeignKey, Date, DateTime, Numeric, Integer, Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.connection import Base
@@ -34,6 +34,7 @@ class GoodsReceipt(Base, IDMixin, TimestampMixin):
     vendor_invoice_ref: Mapped[str | None] = mapped_column(String(100), nullable=True)
     vehicle_number: Mapped[str | None] = mapped_column(String(30), nullable=True)
     received_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    received_by_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     status: Mapped[GRNStatus] = mapped_column(

@@ -1,9 +1,21 @@
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { api } from '../api';
+import { useAuth } from './AuthContext';
 
 const AppDataCtx = createContext(null);
 
+async function safeGet(path) {
+  try {
+    return await api(path);
+  } catch (err) {
+    if (err.status === 403 || err.status === 401) return null;
+    throw err;
+  }
+}
+
 export function AppDataProvider({ children }) {
+  const { hasPerm, hasAnyPerm, refreshMe } = useAuth();
+
   const [products, setProducts] = useState([]);
   const [manufacturers, setManufacturers] = useState([]);
   const [units, setUnits] = useState([]);
@@ -24,113 +36,139 @@ export function AppDataProvider({ children }) {
   const [procKPIs, setProcKPIs] = useState(null);
   const [reorderSuggestions, setReorderSuggestions] = useState([]);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
-  // logs list filters are query params on the backend, so keep the last
-  // used filter around for callers that just want to "refresh".
-  const logFilterRef = useRef({ action: '', search: '' });
+  const logFilterRef = useRef({ action: '', search: '', category: '', includeSandbox: false });
 
   const loadReferenceData = useCallback(async () => {
+    const canMaster = hasPerm('masterdata:read');
+    const canWh = hasPerm('warehouse:read');
     const [p, m, u, w, l] = await Promise.all([
-      api('/products?limit=500'),
-      api('/manufacturers?limit=500'),
-      api('/units?limit=500'),
-      api('/warehouses?limit=500'),
-      api('/locations?limit=1000'),
+      canMaster ? safeGet('/products?limit=500') : Promise.resolve([]),
+      canMaster ? safeGet('/manufacturers?limit=500') : Promise.resolve([]),
+      canMaster ? safeGet('/units?limit=500') : Promise.resolve([]),
+      canWh ? safeGet('/warehouses?limit=500') : Promise.resolve([]),
+      canWh ? safeGet('/locations?limit=1000') : Promise.resolve([]),
     ]);
-    setProducts(p); setManufacturers(m); setUnits(u); setWarehouses(w); setLocations(l);
-  }, []);
+    if (p) setProducts(p);
+    if (m) setManufacturers(m);
+    if (u) setUnits(u);
+    if (w) setWarehouses(w);
+    if (l) setLocations(l);
+  }, [hasPerm]);
 
   const loadInventory = useCallback(async () => {
-    const inv = await api('/inventory?limit=500');
-    setInventory(inv);
-    return inv;
-  }, []);
+    if (!hasPerm('inventory:read')) return [];
+    const inv = await safeGet('/inventory?limit=500');
+    if (inv) setInventory(inv);
+    return inv || [];
+  }, [hasPerm]);
 
   const loadLogs = useCallback(async (filter) => {
-    if (filter) logFilterRef.current = filter;
-    const { action, search } = logFilterRef.current;
+    if (!hasAnyPerm('audit:read', 'audit:read_own')) return [];
+    if (filter) logFilterRef.current = { ...logFilterRef.current, ...filter };
+    const { action, search, category, includeSandbox } = logFilterRef.current;
     const params = new URLSearchParams({ limit: '300' });
     if (action) params.set('action', action);
     if (search) params.set('search', search);
-    const l = await api(`/logs?${params.toString()}`);
-    setLogs(l);
-    return l;
-  }, []);
+    if (category) params.set('category', category);
+    if (includeSandbox) params.set('include_sandbox', 'true');
+    const l = await safeGet(`/logs?${params.toString()}`);
+    if (l) setLogs(l);
+    return l || [];
+  }, [hasAnyPerm]);
 
   const loadSuppliers = useCallback(async () => {
-    const s = await api('/suppliers?limit=500');
-    setSuppliers(s);
-    return s;
-  }, []);
+    if (!hasPerm('supplier:read')) return [];
+    const s = await safeGet('/suppliers?limit=500');
+    if (s) setSuppliers(s);
+    return s || [];
+  }, [hasPerm]);
 
   const loadPRs = useCallback(async () => {
-    const pr = await api('/purchase-requisitions?limit=500');
-    setPurchaseRequisitions(pr);
-    return pr;
-  }, []);
+    if (!hasPerm('pr:read')) return [];
+    const pr = await safeGet('/purchase-requisitions?limit=500');
+    if (pr) setPurchaseRequisitions(pr);
+    return pr || [];
+  }, [hasPerm]);
 
   const loadRFQs = useCallback(async () => {
-    const r = await api('/rfqs?limit=500');
-    setRfqs(r);
-    return r;
-  }, []);
+    if (!hasPerm('rfq:read')) return [];
+    const r = await safeGet('/rfqs?limit=500');
+    if (r) setRfqs(r);
+    return r || [];
+  }, [hasPerm]);
 
   const loadQuotations = useCallback(async () => {
-    const q = await api('/quotations?limit=500');
-    setQuotations(q);
-    return q;
-  }, []);
+    if (!hasPerm('quotation:read')) return [];
+    const q = await safeGet('/quotations?limit=500');
+    if (q) setQuotations(q);
+    return q || [];
+  }, [hasPerm]);
 
   const loadPOs = useCallback(async () => {
-    const po = await api('/purchase-orders?limit=500');
-    setPurchaseOrders(po);
-    return po;
-  }, []);
+    if (!hasPerm('po:read')) return [];
+    const po = await safeGet('/purchase-orders?limit=500');
+    if (po) setPurchaseOrders(po);
+    return po || [];
+  }, [hasPerm]);
 
   const loadGRNs = useCallback(async () => {
-    const g = await api('/goods-receipts?limit=500');
-    setGoodsReceipts(g);
-    return g;
-  }, []);
+    if (!hasPerm('grn:read')) return [];
+    const g = await safeGet('/goods-receipts?limit=500');
+    if (g) setGoodsReceipts(g);
+    return g || [];
+  }, [hasPerm]);
 
   const loadQCs = useCallback(async () => {
-    const q = await api('/quality-inspections?limit=500');
-    setQualityInspections(q);
-    return q;
-  }, []);
+    if (!hasPerm('qc:read')) return [];
+    const q = await safeGet('/quality-inspections?limit=500');
+    if (q) setQualityInspections(q);
+    return q || [];
+  }, [hasPerm]);
 
   const loadInvoices = useCallback(async () => {
-    const v = await api('/vendor-invoices?limit=500');
-    setVendorInvoices(v);
-    return v;
-  }, []);
+    if (!hasPerm('invoice:read')) return [];
+    const v = await safeGet('/vendor-invoices?limit=500');
+    if (v) setVendorInvoices(v);
+    return v || [];
+  }, [hasPerm]);
 
   const loadProcurementOverview = useCallback(async () => {
+    if (!hasPerm('dashboard:read')) return;
     const [kpis, suggestions] = await Promise.all([
-      api('/procurement/kpis'),
-      api('/procurement/reorder-suggestions'),
+      safeGet('/procurement/kpis'),
+      safeGet('/procurement/reorder-suggestions'),
     ]);
-    setProcKPIs(kpis);
-    setReorderSuggestions(suggestions);
-  }, []);
+    if (kpis) setProcKPIs(kpis);
+    if (suggestions) setReorderSuggestions(suggestions);
+  }, [hasPerm]);
 
   const loadProcurementData = useCallback(async () => {
-    await loadSuppliers();
-    await Promise.all([loadPRs(), loadRFQs()]);
-    await loadQuotations();
-    await loadPOs();
-    await loadGRNs();
-    await Promise.all([loadQCs(), loadInvoices(), loadProcurementOverview()]);
+    await Promise.all([
+      loadSuppliers(),
+      loadPRs(),
+      loadRFQs(),
+      loadQuotations(),
+      loadPOs(),
+      loadGRNs(),
+      loadQCs(),
+      loadInvoices(),
+      loadProcurementOverview(),
+    ]);
   }, [loadSuppliers, loadPRs, loadRFQs, loadQuotations, loadPOs, loadGRNs, loadQCs, loadInvoices, loadProcurementOverview]);
 
   const init = useCallback(async () => {
     setLoading(true);
-    await loadReferenceData();
-    await Promise.all([loadInventory(), loadLogs({ action: '', search: '' })]);
-    await loadProcurementData();
-    setLoading(false);
-  }, [loadReferenceData, loadInventory, loadLogs, loadProcurementData]);
+    try {
+      await loadReferenceData();
+      await Promise.all([loadInventory(), loadLogs({ action: '', search: '' }), loadProcurementData()]);
+      // Refresh /auth/me after first business request so Visitor sandbox banner populates immediately.
+      await refreshMe();
+    } finally {
+      setLoading(false);
+    }
+  }, [loadReferenceData, loadInventory, loadLogs, loadProcurementData, refreshMe]);
 
   const triggerSeed = useCallback(async (clean) => {
     const result = await api(`/search/seed?clean=${clean}`, { method: 'POST' });

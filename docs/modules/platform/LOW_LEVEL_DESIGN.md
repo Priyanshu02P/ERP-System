@@ -26,9 +26,12 @@ other domains' repositories in one call rather than requiring the client to hit 
 
 ## Logs (`app/platform/logs/api.py`)
 
-Thin read-only wrapper around `app/shared/transaction_logger.py`'s `read_transactions()`, exposed as
-`GET /api/v1/logs` (`?action=`, `?entity_id=`, `?search=`, `?limit=`). See
-[shared kernel](../shared/LOW_LEVEL_DESIGN.md) for how entries get written in the first place.
+RBAC-gated view over `iam.audit_log` via `read_audit_logs()`, exposed as `GET /api/v1/logs`
+(`?action=`, `?entity_id=`, `?search=`, `?category=`, `?include_sandbox=`, `?limit=`). Requires
+`audit:read` or `audit:read_own`:
+- `VISITOR` (`audit:read_own`) only sees `BUSINESS` entries from their own `sandbox_id`.
+- `SECURITY` category entries additionally require `user:manage`.
+- Sandbox entries are hidden from default views unless `?include_sandbox=true` with `sandbox:manage`.
 
 ## Seed (`app/platform/seed/service.py`)
 

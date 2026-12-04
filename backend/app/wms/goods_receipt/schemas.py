@@ -29,7 +29,7 @@ class GoodsReceiptCreate(BaseModel):
     po_id: int
     vendor_invoice_ref: Optional[str] = Field(None, max_length=100)
     vehicle_number: Optional[str] = Field(None, max_length=30)
-    received_by: str = Field(..., min_length=1, max_length=100)
+    received_by: Optional[str] = Field(None, max_length=100)
     overall_condition: Optional[str] = Field(None, max_length=255)
     items: List[GoodsReceiptItemCreate] = Field(..., min_length=1)
 

@@ -22,6 +22,8 @@ from app.procurement.vendor_invoice.schemas import (
 from app.shared.base_service import BaseService
 from app.shared.exceptions import ConflictError, ValidationError, NotFoundError
 from app.shared.fuzzy_match import best_product_match, ProductMatchCandidate
+from app.shared.security.identity import enforce_sod, resolve_actor_identity
+from app.shared.security.policy import Principal
 from app.shared.transaction_logger import log_transaction, TransactionAction
 
 # Deliberate simplification (not specified numerically in the plan): a line
@@ -245,7 +247,9 @@ class VendorInvoiceService(BaseService[VendorInvoice]):
             return 0.0 if actual == 0 else 100.0
         return round(abs(actual - expected) / abs(expected) * 100, 2)
 
-    def match(self, invoice_id: int, matched_by: str) -> VendorInvoice:
+    def match(
+        self, invoice_id: int, matched_by: Optional[str] = None, actor: Optional[Principal] = None
+    ) -> VendorInvoice:
         invoice = self.get(invoice_id)
         if invoice.status not in _EDITABLE_STATUSES:
             raise ConflictError(
@@ -263,6 +267,14 @@ class VendorInvoiceService(BaseService[VendorInvoice]):
                 f"Cannot match: item(s) {unmapped} are not mapped to a PO line. Correct them via "
                 "PUT /vendor-invoices/{id}/items/{item_id} first."
             )
+
+        matcher_name, matcher_user_id = resolve_actor_identity(
+            matched_by,
+            field_name="matched_by",
+            entity="VendorInvoice",
+            entity_id=invoice.id,
+            actor=actor,
+        )
 
         po = invoice.po
         grn = invoice.grn
@@ -310,13 +322,14 @@ class VendorInvoiceService(BaseService[VendorInvoice]):
             "result": "MATCHED" if overall_ok else "MISMATCH",
         }
         invoice.status = InvoiceStatus.MATCHED if overall_ok else InvoiceStatus.MISMATCH
-        invoice.matched_by = matched_by
+        invoice.matched_by = matcher_name
+        invoice.matched_by_user_id = matcher_user_id
         invoice.matched_at = utcnow()
         updated = self.repository.update(invoice)
 
         log_transaction(
             TransactionAction.INVOICE_MATCH, "VendorInvoice", invoice.id,
-            {"matched_by": matched_by, "result": invoice.match_report["result"]},
+            {"matched_by": matcher_name, "result": invoice.match_report["result"]},
         )
         return updated
 
@@ -324,34 +337,70 @@ class VendorInvoiceService(BaseService[VendorInvoice]):
     # Payment
     # ------------------------------------------------------------------ #
 
-    def approve_payment(self, invoice_id: int, approved_by: str) -> VendorInvoice:
+    def approve_payment(
+        self, invoice_id: int, approved_by: Optional[str] = None, actor: Optional[Principal] = None
+    ) -> VendorInvoice:
         invoice = self.get(invoice_id)
         if invoice.status != InvoiceStatus.MATCHED:
             raise ConflictError(
                 f"Cannot approve payment on a vendor invoice in status {invoice.status.value}; "
                 "it must be MATCHED"
             )
+        enforce_sod(
+            rule="SoD-5",
+            conflicting_user_id=invoice.matched_by_user_id,
+            entity="VendorInvoice",
+            entity_id=invoice.id,
+            message="Segregation of duties violation: you cannot approve payment on an invoice you matched.",
+            actor=actor,
+        )
+        approver_name, approver_user_id = resolve_actor_identity(
+            approved_by,
+            field_name="approved_by",
+            entity="VendorInvoice",
+            entity_id=invoice.id,
+            actor=actor,
+        )
         invoice.status = InvoiceStatus.APPROVED_FOR_PAYMENT
-        invoice.approved_by = approved_by
+        invoice.approved_by = approver_name
+        invoice.approved_by_user_id = approver_user_id
         invoice.approved_at = utcnow()
         updated = self.repository.update(invoice)
         log_transaction(
-            TransactionAction.INVOICE_APPROVE_PAYMENT, "VendorInvoice", invoice.id, {"approved_by": approved_by}
+            TransactionAction.INVOICE_APPROVE_PAYMENT, "VendorInvoice", invoice.id, {"approved_by": approver_name}
         )
         return updated
 
-    def mark_paid(self, invoice_id: int, paid_by: str) -> VendorInvoice:
+    def mark_paid(
+        self, invoice_id: int, paid_by: Optional[str] = None, actor: Optional[Principal] = None
+    ) -> VendorInvoice:
         invoice = self.get(invoice_id)
         if invoice.status != InvoiceStatus.APPROVED_FOR_PAYMENT:
             raise ConflictError(
                 f"Cannot mark a vendor invoice paid in status {invoice.status.value}; it must be "
                 "APPROVED_FOR_PAYMENT"
             )
+        enforce_sod(
+            rule="SoD-6",
+            conflicting_user_id=invoice.approved_by_user_id,
+            entity="VendorInvoice",
+            entity_id=invoice.id,
+            message="Segregation of duties violation: you cannot mark paid an invoice whose payment you approved.",
+            actor=actor,
+        )
+        payer_name, payer_user_id = resolve_actor_identity(
+            paid_by,
+            field_name="paid_by",
+            entity="VendorInvoice",
+            entity_id=invoice.id,
+            actor=actor,
+        )
         invoice.status = InvoiceStatus.PAID
-        invoice.paid_by = paid_by
+        invoice.paid_by = payer_name
+        invoice.paid_by_user_id = payer_user_id
         invoice.paid_at = utcnow()
         updated = self.repository.update(invoice)
-        log_transaction(TransactionAction.INVOICE_MARK_PAID, "VendorInvoice", invoice.id, {"paid_by": paid_by})
+        log_transaction(TransactionAction.INVOICE_MARK_PAID, "VendorInvoice", invoice.id, {"paid_by": payer_name})
         return updated
 
     # ------------------------------------------------------------------ #

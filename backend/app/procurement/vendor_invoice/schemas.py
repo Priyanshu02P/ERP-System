@@ -86,15 +86,15 @@ class VendorInvoiceUpdate(BaseModel):
 
 
 class VendorInvoiceMatch(BaseModel):
-    matched_by: str = Field(..., min_length=1, max_length=100)
+    matched_by: Optional[str] = Field(None, max_length=100)
 
 
 class VendorInvoiceApprovePayment(BaseModel):
-    approved_by: str = Field(..., min_length=1, max_length=100)
+    approved_by: Optional[str] = Field(None, max_length=100)
 
 
 class VendorInvoiceMarkPaid(BaseModel):
-    paid_by: str = Field(..., min_length=1, max_length=100)
+    paid_by: Optional[str] = Field(None, max_length=100)
 
 
 class VendorInvoiceRead(ORMBase, VendorInvoiceBase):

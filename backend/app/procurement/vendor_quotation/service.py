@@ -19,6 +19,8 @@ from app.procurement.vendor_quotation.schemas import (
 from app.shared.base_service import BaseService
 from app.shared.exceptions import ConflictError, ValidationError, NotFoundError
 from app.shared.fuzzy_match import best_product_match, ProductMatchCandidate
+from app.shared.security.identity import resolve_actor_identity
+from app.shared.security.policy import Principal
 from app.procurement.rfq.service import RFQService
 from app.shared.transaction_logger import log_transaction, TransactionAction
 
@@ -184,18 +186,28 @@ class VendorQuotationService(BaseService[VendorQuotation]):
         )
         return updated
 
-    def review(self, quotation_id: int, reviewed_by: str) -> VendorQuotation:
+    def review(
+        self, quotation_id: int, reviewed_by: Optional[str] = None, actor: Optional[Principal] = None
+    ) -> VendorQuotation:
         quotation = self.get(quotation_id)
         if quotation.status != QuotationStatus.PENDING_REVIEW:
             raise ConflictError(
                 f"Cannot review a quotation in status {quotation.status.value}; it must be PENDING_REVIEW"
             )
+        reviewer_name, reviewer_user_id = resolve_actor_identity(
+            reviewed_by,
+            field_name="reviewed_by",
+            entity="VendorQuotation",
+            entity_id=quotation.id,
+            actor=actor,
+        )
         quotation.status = QuotationStatus.REVIEWED
-        quotation.reviewed_by = reviewed_by
+        quotation.reviewed_by = reviewer_name
+        quotation.reviewed_by_user_id = reviewer_user_id
         quotation.reviewed_at = utcnow()
         updated = self.repository.update(quotation)
         log_transaction(
-            TransactionAction.QUOTATION_REVIEW, "VendorQuotation", quotation.id, {"reviewed_by": reviewed_by}
+            TransactionAction.QUOTATION_REVIEW, "VendorQuotation", quotation.id, {"reviewed_by": reviewer_name}
         )
         return updated
 
@@ -227,20 +239,34 @@ class VendorQuotationService(BaseService[VendorQuotation]):
         log_transaction(TransactionAction.QUOTATION_SELECT, "VendorQuotation", quotation.id, {"rfq_id": quotation.rfq_id})
         return updated
 
-    def reject(self, quotation_id: int, rejected_by: str, rejection_reason: str) -> VendorQuotation:
+    def reject(
+        self,
+        quotation_id: int,
+        rejected_by: Optional[str] = None,
+        rejection_reason: str = "",
+        actor: Optional[Principal] = None,
+    ) -> VendorQuotation:
         quotation = self.get(quotation_id)
         if quotation.status not in (QuotationStatus.PENDING_REVIEW, QuotationStatus.REVIEWED):
             raise ConflictError(
                 f"Cannot reject a quotation in status {quotation.status.value}"
             )
+        rejector_name, rejector_user_id = resolve_actor_identity(
+            rejected_by,
+            field_name="rejected_by",
+            entity="VendorQuotation",
+            entity_id=quotation.id,
+            actor=actor,
+        )
         quotation.status = QuotationStatus.REJECTED
-        quotation.rejected_by = rejected_by
+        quotation.rejected_by = rejector_name
+        quotation.rejected_by_user_id = rejector_user_id
         quotation.rejected_at = utcnow()
         quotation.rejection_reason = rejection_reason
         updated = self.repository.update(quotation)
         log_transaction(
             TransactionAction.QUOTATION_REJECT, "VendorQuotation", quotation.id,
-            {"rejected_by": rejected_by, "reason": rejection_reason},
+            {"rejected_by": rejector_name, "reason": rejection_reason},
         )
         return updated
 

@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import Sidebar from './components/Sidebar';
 import ActionModal from './components/ActionModal';
 import DetailModal from './components/DetailModal';
+import SandboxBanner from './components/SandboxBanner';
+import { AuthProvider, useAuth } from './state/AuthContext';
 import { AppDataProvider, useAppData } from './state/AppDataContext';
 import { ToastProvider } from './state/ToastContext';
 import { OverlayProvider } from './state/OverlayContext';
 
+import Login, { ForcePasswordChangeModal } from './pages/Login';
+import AdminIAM from './pages/AdminIAM';
 import Dashboard from './pages/Dashboard';
 import Inventory from './pages/Inventory';
 import Products from './pages/Products';
@@ -21,18 +25,35 @@ import VendorInvoices from './pages/VendorInvoices';
 import Suppliers from './pages/Suppliers';
 import ModelDocs from './pages/ModelDocs';
 
-function Shell() {
+function AuthenticatedShell() {
+  const { user, hasPerm } = useAuth();
   const { init, loading } = useAppData();
   const [page, setPage] = useState('dashboard');
   const [navParams, setNavParams] = useState(null);
+  const [pwModalOpen, setPwModalOpen] = useState(false);
   const inventoryRef = useRef(null);
 
-  useEffect(() => { init(); }, [init]);
+  useEffect(() => {
+    if (user && !user.must_change_password) {
+      init();
+    }
+  }, [user?.user_id, user?.must_change_password, init]);
+
+  // If user lacks inventory:read (e.g. a role without dashboard access), land on requisitions or model-docs
+  useEffect(() => {
+    if (user && page === 'dashboard' && !hasPerm('inventory:read')) {
+      setPage(hasPerm('pr:read') ? 'requisitions' : 'model-docs');
+    }
+  }, [user, page, hasPerm]);
 
   const navigate = (id, params) => {
     setPage(id);
     setNavParams(params || null);
   };
+
+  if (user?.must_change_password) {
+    return <ForcePasswordChangeModal required />;
+  }
 
   if (loading) {
     return (
@@ -44,8 +65,9 @@ function Shell() {
 
   return (
     <div className="app-shell">
-      <Sidebar page={page} onNavigate={navigate} />
+      <Sidebar page={page} onNavigate={navigate} onOpenChangePassword={() => setPwModalOpen(true)} />
       <main className="main">
+        <SandboxBanner />
         {page === 'dashboard' && <Dashboard onNavigate={navigate} onOpenReceive={() => inventoryRef.current?.openReceive()} />}
         {page === 'inventory' && <Inventory ref={inventoryRef} />}
         {page === 'products' && <Products />}
@@ -60,21 +82,43 @@ function Shell() {
         {page === 'vendor-invoices' && <VendorInvoices onNavigate={navigate} navParams={navParams} />}
         {page === 'suppliers' && <Suppliers />}
         {page === 'model-docs' && <ModelDocs onNavigate={navigate} />}
+        {page === 'admin-iam' && <AdminIAM />}
       </main>
       <ActionModal />
       <DetailModal />
+      {pwModalOpen && <ForcePasswordChangeModal onClose={() => setPwModalOpen(false)} />}
     </div>
   );
 }
 
+function RootRouter() {
+  const { user, authLoading } = useAuth();
+
+  if (authLoading) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', color: 'var(--text-muted)', fontFamily: 'var(--font-display)' }}>
+        Checking session…
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Login />;
+  }
+
+  return <AuthenticatedShell />;
+}
+
 export default function App() {
   return (
-    <AppDataProvider>
+    <AuthProvider>
       <ToastProvider>
-        <OverlayProvider>
-          <Shell />
-        </OverlayProvider>
+        <AppDataProvider>
+          <OverlayProvider>
+            <RootRouter />
+          </OverlayProvider>
+        </AppDataProvider>
       </ToastProvider>
-    </AppDataProvider>
+    </AuthProvider>
   );
 }

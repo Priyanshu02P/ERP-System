@@ -2,7 +2,7 @@
 
 FastAPI + SQLAlchemy + Pydantic + PostgreSQL backend, organized **by domain first, by layer
 second** — see [`docs/HIGH_LEVEL_ARCHITECTURE.md`](docs/HIGH_LEVEL_ARCHITECTURE.md) §3 for the full
-picture. Each domain (`master_data`, `procurement`, `wms`, `quality`, `platform`) owns its own
+picture. Each domain (`iam`, `master_data`, `procurement`, `wms`, `quality`, `platform`) owns its own
 subdomains, and each subdomain carries the same four layers:
 
 ```
@@ -26,7 +26,7 @@ Cross-cutting kernel code (base classes, enums, exceptions, the transaction logg
   architecture, layering, cross-cutting concerns, deployment view
 - [`docs/API.md`](docs/API.md) — every HTTP endpoint, grouped by domain and subdomain
 - `docs/modules/<domain>/LOW_LEVEL_DESIGN.md` — **module-wise, low-level** docs, one per domain
-  (`shared`, `master_data`, `procurement`, `wms`, `quality`, `platform`) — every service class and
+  (`iam`, `shared`, `master_data`, `procurement`, `wms`, `quality`, `platform`) — every service class and
   function in that domain
 - [`docs/BUSINESS_DECISIONS.md`](docs/BUSINESS_DECISIONS.md) — the reasoning behind every non-obvious
   rule in the code, organized by theme
@@ -74,6 +74,20 @@ cp .env.example .env   # edit DATABASE_URL if needed, e.g. point at a local Post
 uvicorn app.main:app --reload
 ```
 
+## Authentication, RBAC & Visitor Sandbox
+
+Every `/api/v1` endpoint (except `POST /api/v1/auth/login`) requires an authenticated principal:
+- **Human users**: Sign in at `/` via username + password (`argon2id`, HttpOnly `SameSite=Lax` cookie + `X-CSRF-Token` header on unsafe methods).
+- **Bootstrap the first Admin** (no default credentials are shipped):
+  ```bash
+  python -m app.iam.bootstrap create-admin --username admin
+  ```
+  Or set `BOOTSTRAP_ADMIN_USERNAME` and `BOOTSTRAP_ADMIN_PASSWORD` in Docker Compose (creates the admin once if `iam.users` is empty with `must_change_password=true`).
+- **Roles**: `ADMIN`, `VISITOR`, `PURCHASE_MANAGER`, `PURCHASE_OFFICER`, `WAREHOUSE`, `QC_INSPECTOR`, `QC_SUPERVISOR`, `REQUESTER`.
+- **Visitor Sandbox**: A `VISITOR` sees business screens and writes into an isolated PostgreSQL `vis_<hex>` schema (`VISITOR_DATABASE_URL`, role `erp_visitor` via `postgres/init/02-create-visitor-role.sql`) with idle/hard TTLs and never modifies real data.
+- **Automation (n8n)**: Authenticates via scoped `Authorization: Bearer erp_...` API keys issued from the **Users & Security** admin page.
+- **Segregation of Duties (SoD)**: Blocks self-approval/self-inspection/self-payment (`SOD_ENFORCEMENT=strict|warn|off`).
+
 ## Frontend
 
 `frontend/web` is a React app (Vite) — a dark-themed inventory & procurement
@@ -92,8 +106,9 @@ Pages:
   (add new stock), **Dispatch** (issue/ship out), **Change status**, and a
   **Manage** panel for Reserve / Release / Move / Adjust / Delete.
 - **Products** — a searchable image gallery of the product catalog.
-- **Activity logs** — a live view over `backend/transaction.log`
-  (see below), filterable by action and free-text search.
+- **Activity logs** — a live view over `iam.audit_log` (and `backend/transaction.log`),
+  filterable by action, category (`BUSINESS`/`SECURITY`), and free-text search.
+- **Users & Security** *(Admin)* — manage users, roles, active sessions, scoped API keys, and visitor sandboxes.
 - **Model docs** — user-facing documentation of the analytics models, grouped by
   ERP module (WMS, Procurement, Quality, Maintenance): what each model does, how it
   was tested, and the statistics available. Content lives in
@@ -101,14 +116,9 @@ Pages:
   `frontend/web/src/data/modelStats.json` (extracted from the model projects' outputs,
   not typed by hand). None of these models is connected to live ERP data yet.
 
-## Business transaction logging
+## Business & security audit logging
 
-Every stock-movement action — `RECEIVE`, `ISSUE`, `MOVE`, `RESERVE`,
-`RELEASE`, `STATUS_CHANGE`, `ADJUST`, `DELETE`, `SEED` — is written as a
-single-line structured JSON entry to `backend/transaction.log`
-(`app/shared/transaction_logger.py`). This is a business audit trail, kept
-separate from ordinary application/error logs. Read it back via
-`GET /api/v1/logs` (supports `?action=`, `?entity_id=`, `?search=`, `?limit=`).
+Every business action and security event (`LOGIN_SUCCESS`, `PERMISSION_DENIED`, `SOD_VIOLATION`, etc.) is recorded with verified actor identity in `iam.audit_log` (and appended to `backend/transaction.log`) via `app/shared/transaction_logger.py`. Read it back via `GET /api/v1/logs` (`?action=`, `?entity_id=`, `?search=`, `?category=`, `?include_sandbox=`, `?limit=`).
 
 ## Seeding
 
@@ -214,7 +224,10 @@ transaction.log                # business audit log (created at runtime)
 
 ## API overview
 
-All routes are prefixed with `/api/v1`.
+All routes are prefixed with `/api/v1` and require authentication + RBAC permissions (see [`docs/API.md`](docs/API.md) for the full table).
+
+- `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password`, `POST /auth/sandbox/start`, `POST /auth/sandbox/reset`
+- `/admin/users` (CRUD, disable/enable, unlock, reset-password), `/admin/sessions`, `/admin/api-keys`, `/admin/sandboxes` (`/sweep`, `DELETE`)
 
 - `POST/GET/PUT/DELETE /units`, plus `/activate`, `/deactivate`
 - `POST/GET/PUT/DELETE /manufacturers`, plus `/activate`, `/deactivate`, `?search=`

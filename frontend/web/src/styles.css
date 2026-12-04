@@ -515,3 +515,94 @@
         .md-bar-row, .md-pair-row { grid-template-columns: 1fr; gap: 0.35rem; }
         .md-bar-val { text-align: left; }
     }
+
+    /* ---------- Auth, Sandbox Banner & IAM ---------- */
+    .auth-shell {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    }
+    .auth-card {
+        width: 100%;
+        max-width: 420px;
+        padding: 2rem;
+        border-radius: var(--radius);
+    }
+    .auth-title { font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; margin-bottom: 0.35rem; }
+    .auth-sub { color: var(--text-muted); font-size: 0.86rem; margin-bottom: 1.4rem; }
+    .auth-error {
+        background: var(--danger-glow);
+        border: 1px solid rgba(229, 72, 77, 0.45);
+        color: #ffb4b6;
+        padding: 0.65rem 0.85rem;
+        border-radius: 9px;
+        font-size: 0.84rem;
+        margin-bottom: 1rem;
+    }
+
+    .sandbox-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.75rem 1rem;
+        margin-bottom: 1.35rem;
+        border-radius: 10px;
+        background: var(--warning-glow);
+        border: 1px solid rgba(232, 169, 62, 0.45);
+        color: #ffe2a8;
+        font-size: 0.85rem;
+        flex-wrap: wrap;
+    }
+    .sandbox-banner-actions { display: flex; gap: 0.5rem; }
+
+    .sidebar-user {
+        padding: 0.5rem 0.7rem 0.65rem;
+        margin-bottom: 0.35rem;
+        border-bottom: 1px solid var(--card-border);
+    }
+    .sidebar-user-name { font-size: 0.85rem; font-weight: 600; color: var(--text-main); }
+    .sidebar-user-roles { font-size: 0.68rem; color: var(--accent); margin-top: 0.15rem; word-break: break-word; }
+
+    .role-pill {
+        display: inline-block;
+        padding: 0.15rem 0.45rem;
+        margin: 0.1rem 0.2rem 0.1rem 0;
+        border-radius: 6px;
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        background: rgba(29, 205, 159, 0.14);
+        border: 1px solid var(--card-border-strong);
+        color: var(--accent);
+    }
+
+    .checkbox-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .checkbox-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.38rem 0.65rem;
+        border-radius: 8px;
+        border: 1px solid var(--card-border);
+        background: rgba(255, 255, 255, 0.03);
+        font-size: 0.8rem;
+        color: var(--text-main);
+        cursor: pointer;
+    }
+
+    .secret-box {
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid var(--card-border-strong);
+        border-radius: 9px;
+        padding: 0.85rem 1rem;
+        font-size: 0.85rem;
+        word-break: break-all;
+        color: var(--accent);
+        margin-bottom: 1rem;
+    }

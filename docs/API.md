@@ -7,10 +7,13 @@
 > handler actually validates/does, see the matching
 > [module low-level doc](./modules/).
 
-**117 endpoints** across 17 resources.
+**139 endpoints** across 19 resources. Every `/api/v1` route requires an authenticated principal (cookie session or `Authorization: Bearer` API key) unless marked **Public**, and enforces an explicit RBAC permission (see `app/shared/security/policy.py`).
 
 ## Contents
 
+- [IAM & Authentication](#iam--authentication)
+  - [Authentication](#authentication)
+  - [IAM Administration](#iam-administration)
 - [Master Data](#master-data)
   - [Units](#units)
   - [Manufacturers](#manufacturers)
@@ -33,6 +36,42 @@
   - [Search & Utilities](#search-utilities)
   - [Transaction Logs](#transaction-logs)
   - [Health](#health)
+
+## IAM & Authentication
+
+### Authentication
+*`app/iam/api.py`*
+
+| Method | Path | Description | Auth / Permission |
+|---|---|---|---|
+| `POST` | `/api/v1/auth/login` | Sign in (sets session cookie, returns CSRF token) | Public |
+| `POST` | `/api/v1/auth/logout` | Revoke current session and clear cookie | Authenticated |
+| `GET` | `/api/v1/auth/me` | Current user, roles, permissions, CSRF token, sandbox | Authenticated |
+| `POST` | `/api/v1/auth/change-password` | Change password (revokes other sessions) | Authenticated |
+| `POST` | `/api/v1/auth/sandbox/start` | Start or resume Visitor sandbox | Authenticated (Visitor) |
+| `POST` | `/api/v1/auth/sandbox/reset` | Drop and recreate Visitor sandbox | Authenticated (Visitor) |
+
+### IAM Administration
+*`app/iam/api.py`*
+
+| Method | Path | Description | Auth / Permission |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/users` | List Users | `user:manage` |
+| `POST` | `/api/v1/admin/users` | Create User | `user:manage` |
+| `PUT` | `/api/v1/admin/users/{user_id}` | Update User | `user:manage` |
+| `POST` | `/api/v1/admin/users/{user_id}/disable` | Disable User | `user:manage` |
+| `POST` | `/api/v1/admin/users/{user_id}/enable` | Enable User | `user:manage` |
+| `POST` | `/api/v1/admin/users/{user_id}/unlock` | Unlock User | `user:manage` |
+| `POST` | `/api/v1/admin/users/{user_id}/reset-password` | Reset User Password (one-time temp) | `user:manage` |
+| `GET` | `/api/v1/admin/sessions` | List Active Sessions | `session:manage` |
+| `POST` | `/api/v1/admin/sessions/{session_id}/revoke` | Revoke Session | `session:manage` |
+| `POST` | `/api/v1/admin/users/{user_id}/revoke-sessions` | Revoke All User Sessions | `session:manage` |
+| `GET` | `/api/v1/admin/api-keys` | List API Keys | `apikey:manage` |
+| `POST` | `/api/v1/admin/api-keys` | Issue Scoped API Key | `apikey:manage` |
+| `POST` | `/api/v1/admin/api-keys/{key_id}/revoke` | Revoke API Key | `apikey:manage` |
+| `GET` | `/api/v1/admin/sandboxes` | List Visitor Sandboxes | `sandbox:manage` |
+| `POST` | `/api/v1/admin/sandboxes/sweep` | Sweep Expired/Orphan Sandboxes | `sandbox:manage` |
+| `DELETE` | `/api/v1/admin/sandboxes/{sandbox_id}` | Purge Visitor Sandbox | `sandbox:manage` |
 
 ## Master Data
 

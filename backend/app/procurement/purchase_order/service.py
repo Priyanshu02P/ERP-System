@@ -14,6 +14,8 @@ from app.procurement.vendor_quotation.repository import VendorQuotationRepositor
 from app.procurement.purchase_order.schemas import PurchaseOrderCreate, PurchaseOrderUpdate, PurchaseOrderItemCreate
 from app.shared.base_service import BaseService
 from app.shared.exceptions import ConflictError, ValidationError, NotFoundError
+from app.shared.security.identity import enforce_sod, resolve_actor_identity
+from app.shared.security.policy import Principal, get_current_principal
 from app.shared.transaction_logger import log_transaction, TransactionAction
 
 
@@ -74,12 +76,21 @@ class PurchaseOrderService(BaseService[PurchaseOrder]):
     # Creation - from a SELECTED quotation, or manual/routine
     # ------------------------------------------------------------------ #
 
-    def create_po(self, data: PurchaseOrderCreate) -> PurchaseOrder:
+    def create_po(self, data: PurchaseOrderCreate, actor: Optional[Principal] = None) -> PurchaseOrder:
         if data.quotation_id is not None:
-            return self._create_from_quotation(data)
-        return self._create_manual(data)
+            return self._create_from_quotation(data, actor=actor)
+        return self._create_manual(data, actor=actor)
 
-    def _create_from_quotation(self, data: PurchaseOrderCreate) -> PurchaseOrder:
+    @staticmethod
+    def _creator_identity(actor: Optional[Principal]) -> tuple[Optional[str], Optional[int]]:
+        principal = actor if actor is not None else get_current_principal()
+        if principal is None:
+            return None, None
+        return principal.audit_stamp, principal.user_id
+
+    def _create_from_quotation(
+        self, data: PurchaseOrderCreate, actor: Optional[Principal] = None
+    ) -> PurchaseOrder:
         quotation = self.quotation_repository.get(data.quotation_id)
         if quotation is None:
             raise ValidationError(f"VendorQuotation with id={data.quotation_id} does not exist")
@@ -98,6 +109,7 @@ class PurchaseOrderService(BaseService[PurchaseOrder]):
             self.validate_pr(pr_id)
 
         payment_terms = data.payment_terms if data.payment_terms is not None else quotation.payment_terms
+        created_by_name, created_by_user_id = self._creator_identity(actor)
 
         po = PurchaseOrder(
             po_number=self._generate_po_number(),
@@ -108,6 +120,8 @@ class PurchaseOrderService(BaseService[PurchaseOrder]):
             order_date=data.order_date,
             expected_delivery_date=data.expected_delivery_date,
             payment_terms=payment_terms,
+            created_by=created_by_name,
+            created_by_user_id=created_by_user_id,
         )
         po.items = [
             PurchaseOrderItem(
@@ -131,11 +145,14 @@ class PurchaseOrderService(BaseService[PurchaseOrder]):
         )
         return created
 
-    def _create_manual(self, data: PurchaseOrderCreate) -> PurchaseOrder:
+    def _create_manual(
+        self, data: PurchaseOrderCreate, actor: Optional[Principal] = None
+    ) -> PurchaseOrder:
         self.validate_supplier(data.supplier_id)
         if data.pr_id is not None:
             self.validate_pr(data.pr_id)
 
+        created_by_name, created_by_user_id = self._creator_identity(actor)
         po = PurchaseOrder(
             po_number=self._generate_po_number(),
             quotation_id=None,
@@ -145,6 +162,8 @@ class PurchaseOrderService(BaseService[PurchaseOrder]):
             order_date=data.order_date,
             expected_delivery_date=data.expected_delivery_date,
             payment_terms=data.payment_terms,
+            created_by=created_by_name,
+            created_by_user_id=created_by_user_id,
         )
         po.items = [self._build_manual_item(item) for item in data.items]
         po.subtotal, po.gst_amount, po.total_amount = self._totals(po.items)
@@ -178,7 +197,9 @@ class PurchaseOrderService(BaseService[PurchaseOrder]):
     # State machine: DRAFT -> SENT -> CONFIRMED ; DRAFT/SENT -> CANCELLED
     # ------------------------------------------------------------------ #
 
-    def send(self, po_id: int, approved_by: str) -> PurchaseOrder:
+    def send(
+        self, po_id: int, approved_by: Optional[str] = None, actor: Optional[Principal] = None
+    ) -> PurchaseOrder:
         """Approval and dispatch happen together: there's no separate
         PENDING_APPROVAL state for a PO (see model docstring), so sending
         a DRAFT PO *is* the approval step."""
@@ -187,13 +208,29 @@ class PurchaseOrderService(BaseService[PurchaseOrder]):
             raise ConflictError(f"Cannot send a PO in status {po.status.value}; it must be DRAFT")
         if not po.items:
             raise ValidationError("Cannot send a purchase order with no items")
+        enforce_sod(
+            rule="SoD-2",
+            conflicting_user_id=po.created_by_user_id,
+            entity="PurchaseOrder",
+            entity_id=po.id,
+            message="Segregation of duties violation: you cannot approve/send a purchase order you created.",
+            actor=actor,
+        )
+        approver_name, approver_user_id = resolve_actor_identity(
+            approved_by,
+            field_name="approved_by",
+            entity="PurchaseOrder",
+            entity_id=po.id,
+            actor=actor,
+        )
         po.status = POStatus.SENT
-        po.approved_by = approved_by
+        po.approved_by = approver_name
+        po.approved_by_user_id = approver_user_id
         po.approved_at = utcnow()
         updated = self.repository.update(po)
         log_transaction(
             TransactionAction.PO_SEND, "PurchaseOrder", po.id,
-            {"po_number": po.po_number, "approved_by": approved_by},
+            {"po_number": po.po_number, "approved_by": approver_name},
         )
         return updated
 
@@ -208,21 +245,35 @@ class PurchaseOrderService(BaseService[PurchaseOrder]):
         log_transaction(TransactionAction.PO_CONFIRM, "PurchaseOrder", po.id, {"po_number": po.po_number})
         return updated
 
-    def cancel(self, po_id: int, cancelled_by: str, cancellation_reason: str) -> PurchaseOrder:
+    def cancel(
+        self,
+        po_id: int,
+        cancelled_by: Optional[str] = None,
+        cancellation_reason: str = "",
+        actor: Optional[Principal] = None,
+    ) -> PurchaseOrder:
         po = self.get(po_id)
         if po.status not in (POStatus.DRAFT, POStatus.SENT):
             raise ConflictError(
                 f"Cannot cancel a PO in status {po.status.value}; it must be DRAFT or SENT "
                 "(once CONFIRMED or receiving has started, it can no longer be cancelled outright)"
             )
+        canceller_name, canceller_user_id = resolve_actor_identity(
+            cancelled_by,
+            field_name="cancelled_by",
+            entity="PurchaseOrder",
+            entity_id=po.id,
+            actor=actor,
+        )
         po.status = POStatus.CANCELLED
-        po.cancelled_by = cancelled_by
+        po.cancelled_by = canceller_name
+        po.cancelled_by_user_id = canceller_user_id
         po.cancelled_at = utcnow()
         po.cancellation_reason = cancellation_reason
         updated = self.repository.update(po)
         log_transaction(
             TransactionAction.PO_CANCEL, "PurchaseOrder", po.id,
-            {"po_number": po.po_number, "cancelled_by": cancelled_by, "reason": cancellation_reason},
+            {"po_number": po.po_number, "cancelled_by": canceller_name, "reason": cancellation_reason},
         )
         return updated
 

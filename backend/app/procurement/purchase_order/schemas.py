@@ -71,11 +71,11 @@ class PurchaseOrderUpdate(BaseModel):
 
 
 class PurchaseOrderSend(BaseModel):
-    approved_by: str = Field(..., min_length=1, max_length=100)
+    approved_by: Optional[str] = Field(None, max_length=100)
 
 
 class PurchaseOrderCancel(BaseModel):
-    cancelled_by: str = Field(..., min_length=1, max_length=100)
+    cancelled_by: Optional[str] = Field(None, max_length=100)
     cancellation_reason: str = Field(..., min_length=1, max_length=255)
 
 
@@ -89,6 +89,7 @@ class PurchaseOrderRead(ORMBase, PurchaseOrderBase):
     subtotal: float
     gst_amount: float
     total_amount: float
+    created_by: Optional[str] = None
     approved_by: Optional[str] = None
     approved_at: Optional[datetime] = None
     cancelled_by: Optional[str] = None

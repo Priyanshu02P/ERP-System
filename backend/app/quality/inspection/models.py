@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, List, Optional, TYPE_CHECKING
 
-from sqlalchemy import String, ForeignKey, DateTime, Numeric, JSON, Enum as SAEnum
+from sqlalchemy import String, ForeignKey, DateTime, Numeric, JSON, Integer, Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.connection import Base
@@ -35,12 +35,14 @@ class QualityInspection(Base, IDMixin, TimestampMixin):
     grn: Mapped["GoodsReceipt"] = relationship()
 
     inspector: Mapped[str] = mapped_column(String(100), nullable=False)
+    inspector_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     inspected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     overall_disposition: Mapped[QCDisposition] = mapped_column(
         SAEnum(QCDisposition, name="qc_disposition"), nullable=False
     )
     deviation_approved_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    deviation_approved_by_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     deviation_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     items: Mapped[List["QualityInspectionItem"]] = relationship(

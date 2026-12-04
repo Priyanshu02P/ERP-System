@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import List, Optional, TYPE_CHECKING
 
-from sqlalchemy import String, ForeignKey, Date, DateTime, Numeric, Enum as SAEnum
+from sqlalchemy import String, ForeignKey, Date, DateTime, Numeric, Integer, Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.connection import Base
@@ -57,10 +57,15 @@ class PurchaseOrder(Base, IDMixin, TimestampMixin):
     gst_amount: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False, default=0)
     total_amount: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False, default=0)
 
+    created_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    created_by_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+
     approved_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    approved_by_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     cancelled_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    cancelled_by_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cancellation_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
 

@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import List, Optional, TYPE_CHECKING
 
-from sqlalchemy import String, ForeignKey, Date, DateTime, Numeric, Float, JSON, Enum as SAEnum
+from sqlalchemy import String, ForeignKey, Date, DateTime, Numeric, Float, Integer, JSON, Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.connection import Base
@@ -71,12 +71,15 @@ class VendorInvoice(Base, IDMixin, TimestampMixin):
     # tolerance comparisons, see that method's docstring.
     match_report: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
     matched_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    matched_by_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     matched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     approved_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    approved_by_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     paid_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    paid_by_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     items: Mapped[List["VendorInvoiceItem"]] = relationship(back_populates="invoice", cascade="all, delete-orphan")

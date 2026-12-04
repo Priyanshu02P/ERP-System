@@ -37,11 +37,10 @@ export default function Quotations({ onNavigate, navParams }) {
     return true;
   }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-  const reviewQuotation = (id) => {
-    openActionModal({
-      title: 'Mark quotation reviewed', fields: [{ key: 'reviewed_by', label: 'Reviewed by' }], submitLabel: 'Mark reviewed',
-      onSubmit: async (v) => { await api(`/quotations/${id}/review`, { method: 'POST', body: JSON.stringify({ reviewed_by: v.reviewed_by }) }); closeDetailModal(); toast('Quotation reviewed.'); await loadQuotations(); },
-    });
+  const reviewQuotation = async (id) => {
+    if (!window.confirm('Mark this quotation as reviewed?')) return;
+    try { await api(`/quotations/${id}/review`, { method: 'POST', body: JSON.stringify({}) }); closeDetailModal(); toast('Quotation reviewed.'); await loadQuotations(); }
+    catch (err) { toast(err.message, 'error'); }
   };
   const selectQuotation = async (id) => {
     if (!window.confirm('Select this quotation as the winning quote?')) return;
@@ -51,8 +50,8 @@ export default function Quotations({ onNavigate, navParams }) {
   const rejectQuotation = (id) => {
     openActionModal({
       title: 'Reject quotation', danger: true, submitLabel: 'Reject',
-      fields: [{ key: 'rejected_by', label: 'Rejected by' }, { key: 'rejection_reason', label: 'Reason', type: 'textarea' }],
-      onSubmit: async (v) => { await api(`/quotations/${id}/reject`, { method: 'POST', body: JSON.stringify({ rejected_by: v.rejected_by, rejection_reason: v.rejection_reason }) }); closeDetailModal(); toast('Quotation rejected.'); await loadQuotations(); },
+      fields: [{ key: 'rejection_reason', label: 'Reason', type: 'textarea' }],
+      onSubmit: async (v) => { await api(`/quotations/${id}/reject`, { method: 'POST', body: JSON.stringify({ rejection_reason: v.rejection_reason }) }); closeDetailModal(); toast('Quotation rejected.'); await loadQuotations(); },
     });
   };
 

@@ -1,5 +1,5 @@
 from datetime import date
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy.orm import Session
 
@@ -11,6 +11,8 @@ from app.procurement.purchase_order.repository import PurchaseOrderRepository
 from app.wms.goods_receipt.schemas import GoodsReceiptCreate
 from app.shared.base_service import BaseService
 from app.shared.exceptions import ConflictError, ValidationError
+from app.shared.security.identity import resolve_actor_identity
+from app.shared.security.policy import Principal
 from app.shared.transaction_logger import log_transaction, TransactionAction
 
 
@@ -46,7 +48,7 @@ class GoodsReceiptService(BaseService[GoodsReceipt]):
     # Creation
     # ------------------------------------------------------------------ #
 
-    def create_grn(self, data: GoodsReceiptCreate) -> GoodsReceipt:
+    def create_grn(self, data: GoodsReceiptCreate, actor: Optional[Principal] = None) -> GoodsReceipt:
         po = self.po_repository.get(data.po_id)
         if po is None:
             raise ValidationError(f"PurchaseOrder with id={data.po_id} does not exist")
@@ -85,12 +87,19 @@ class GoodsReceiptService(BaseService[GoodsReceipt]):
             else:
                 po_item.line_status = POLineStatus.PARTIAL
 
+        received_by_name, received_by_user_id = resolve_actor_identity(
+            data.received_by,
+            field_name="received_by",
+            entity="GoodsReceipt",
+            actor=actor,
+        )
         grn = GoodsReceipt(
             grn_number=self._generate_grn_number(),
             po_id=po.id,
             vendor_invoice_ref=data.vendor_invoice_ref,
             vehicle_number=data.vehicle_number,
-            received_by=data.received_by,
+            received_by=received_by_name,
+            received_by_user_id=received_by_user_id,
             received_at=utcnow(),
             status=GRNStatus.PENDING_QC,
             overall_condition=data.overall_condition,

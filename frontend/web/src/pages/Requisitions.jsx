@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAppData } from '../state/AppDataContext';
+import { useAuth } from '../state/AuthContext';
 import { useToast } from '../state/ToastContext';
 import { useOverlay } from '../state/OverlayContext';
 import { api } from '../api';
@@ -18,6 +19,7 @@ const LINE_FIELDS = [
 
 export default function Requisitions({ onNavigate }) {
   const data = useAppData();
+  const { hasPerm } = useAuth();
   const { purchaseRequisitions, products, units, loadPRs } = data;
   const toast = useToast();
   const { openActionModal, closeActionModal, openDetailModal, closeDetailModal } = useOverlay();
@@ -43,17 +45,18 @@ export default function Requisitions({ onNavigate }) {
     try { await api(`/purchase-requisitions/${id}`, { method: 'DELETE' }); closeDetailModal(); toast('Requisition deleted.'); await loadPRs(); }
     catch (err) { toast(err.message, 'error'); }
   };
-  const approvePR = (id) => {
-    openActionModal({
-      title: 'Approve requisition', fields: [{ key: 'approved_by', label: 'Approved by' }], submitLabel: 'Approve',
-      onSubmit: async (v) => { await api(`/purchase-requisitions/${id}/approve`, { method: 'POST', body: JSON.stringify({ approved_by: v.approved_by }) }); closeDetailModal(); toast('Requisition approved.'); await loadPRs(); },
-    });
+  const approvePR = async (id) => {
+    if (!window.confirm('Approve this purchase requisition?')) return;
+    try {
+      await api(`/purchase-requisitions/${id}/approve`, { method: 'POST', body: JSON.stringify({}) });
+      closeDetailModal(); toast('Requisition approved.'); await loadPRs();
+    } catch (err) { toast(err.message, 'error'); }
   };
   const rejectPR = (id) => {
     openActionModal({
       title: 'Reject requisition', danger: true, submitLabel: 'Reject',
-      fields: [{ key: 'rejected_by', label: 'Rejected by' }, { key: 'rejection_reason', label: 'Reason', type: 'textarea' }],
-      onSubmit: async (v) => { await api(`/purchase-requisitions/${id}/reject`, { method: 'POST', body: JSON.stringify({ rejected_by: v.rejected_by, rejection_reason: v.rejection_reason }) }); closeDetailModal(); toast('Requisition rejected.'); await loadPRs(); },
+      fields: [{ key: 'rejection_reason', label: 'Reason', type: 'textarea' }],
+      onSubmit: async (v) => { await api(`/purchase-requisitions/${id}/reject`, { method: 'POST', body: JSON.stringify({ rejection_reason: v.rejection_reason }) }); closeDetailModal(); toast('Requisition rejected.'); await loadPRs(); },
     });
   };
 
@@ -66,12 +69,12 @@ export default function Requisitions({ onNavigate }) {
     );
     const actions = [];
     if (p.status === 'DRAFT') {
-      actions.push(<button key="submit" className="btn btn-primary btn-sm" onClick={() => submitPR(p.id)}>Submit for approval</button>);
-      actions.push(<button key="delete" className="btn btn-danger btn-sm" onClick={() => deletePR(p.id)}>Delete</button>);
+      if (hasPerm('pr:submit')) actions.push(<button key="submit" className="btn btn-primary btn-sm" onClick={() => submitPR(p.id)}>Submit for approval</button>);
+      if (hasPerm('pr:delete')) actions.push(<button key="delete" className="btn btn-danger btn-sm" onClick={() => deletePR(p.id)}>Delete</button>);
     }
     if (p.status === 'PENDING_APPROVAL') {
-      actions.push(<button key="approve" className="btn btn-primary btn-sm" onClick={() => approvePR(p.id)}>Approve</button>);
-      actions.push(<button key="reject" className="btn btn-danger btn-sm" onClick={() => rejectPR(p.id)}>Reject</button>);
+      if (hasPerm('pr:approve')) actions.push(<button key="approve" className="btn btn-primary btn-sm" onClick={() => approvePR(p.id)}>Approve</button>);
+      if (hasPerm('pr:reject')) actions.push(<button key="reject" className="btn btn-danger btn-sm" onClick={() => rejectPR(p.id)}>Reject</button>);
     }
     if (p.status === 'APPROVED') {
       actions.push(<button key="rfq" className="btn btn-secondary btn-sm" onClick={() => { closeDetailModal(); onNavigate('rfqs', { prId: p.id }); }}>Create RFQ from this</button>);
@@ -159,7 +162,6 @@ function PRCreateModal({ products, units, prefill, onClose, onSubmit }) {
   const fields = LINE_FIELDS.map(f => f.key === 'product_id' ? { ...f, options: productOptions(products, units) } : f);
   const [rows, setRows] = useState([blankRow(fields, prefill || {})]);
   const [department, setDepartment] = useState('');
-  const [raisedBy, setRaisedBy] = useState('');
   const [priority, setPriority] = useState('NORMAL');
   const [requiredBy, setRequiredBy] = useState('');
   const [reason, setReason] = useState('');
@@ -170,7 +172,7 @@ function PRCreateModal({ products, units, prefill, onClose, onSubmit }) {
     const items = collectRows(rows, fields).map(i => ({ product_id: Number(i.product_id), quantity: Number(i.quantity), notes: i.notes || undefined }));
     if (!items.length) return;
     onSubmit({
-      department, raised_by: raisedBy, priority, required_by_date: requiredBy,
+      department, priority, required_by_date: requiredBy,
       reason: reason || undefined, linked_sales_order: salesOrder || undefined, items,
     });
   };
@@ -178,10 +180,7 @@ function PRCreateModal({ products, units, prefill, onClose, onSubmit }) {
   return (
     <Modal open onClose={onClose} title="New purchase requisition" wide>
       <form onSubmit={submit}>
-        <div className="form-row-2">
-          <div className="form-group"><label>Department</label><input type="text" placeholder="e.g. Production" required value={department} onChange={(e) => setDepartment(e.target.value)} /></div>
-          <div className="form-group"><label>Raised by</label><input type="text" placeholder="Your name" required value={raisedBy} onChange={(e) => setRaisedBy(e.target.value)} /></div>
-        </div>
+        <div className="form-group"><label>Department</label><input type="text" placeholder="e.g. Production" required value={department} onChange={(e) => setDepartment(e.target.value)} /></div>
         <div className="form-row-2">
           <div className="form-group"><label>Priority</label>
             <select value={priority} onChange={(e) => setPriority(e.target.value)}>

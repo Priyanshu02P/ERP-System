@@ -106,7 +106,7 @@ Records goods **physically arriving** against a `CONFIRMED` PO — deliberately 
 | Method | Purpose |
 |---|---|
 | `_generate_grn_number()` | `GRN-{year}-{00001}` |
-| `create_grn(data)` | Requires PO `CONFIRMED`/`PARTIALLY_RECEIVED`; per line, computes `variance_quantity` (received vs. what was still outstanding on that PO line), **updates `PurchaseOrderItem.received_quantity`/`line_status` and rolls `PurchaseOrder.status` to `PARTIALLY_RECEIVED`/`RECEIVED` immediately** — this is the one place PO receiving state actually changes; logs `GRN_CREATE` |
+| `create_grn(data, actor)` | Requires PO `CONFIRMED`/`PARTIALLY_RECEIVED`; stamps server-derived `received_by`/`received_by_user_id`; computes `variance_quantity`, updates PO line/header status immediately, logs `GRN_CREATE` |
 | `close_grn(grn_id)` | `QC_IN_PROGRESS → CLOSED`; requires a `QualityInspection` to already exist (i.e. not still `PENDING_QC`) — see [quality](../quality/LOW_LEVEL_DESIGN.md) |
 | `get_by_status(status)` / `get_by_po(po_id)` | Filtered list queries |
 

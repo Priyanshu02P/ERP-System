@@ -5,17 +5,22 @@ from app.platform.search.schemas import AvailabilityCheckRequest, AvailabilityCh
 from app.master_data.product.models import Product
 from app.wms.inventory.service import InventoryService
 from app.platform.seed.service import seed_synthetic_data
+from app.shared.security.dependencies import require
 
 router = APIRouter(prefix="/search", tags=["Search & Utilities"])
 
-@router.post("/check-availability", response_model=AvailabilityCheckResponse)
+
+@router.post(
+    "/check-availability",
+    response_model=AvailabilityCheckResponse,
+    dependencies=[Depends(require("inventory:read"))],
+)
 def check_availability(payload: AvailabilityCheckRequest, db: Session = Depends(get_db)):
     service = InventoryService(db)
     results = []
     all_available = True
-    
+
     for item in payload.items:
-        # Check if product exists
         product = db.query(Product).filter(Product.id == item.product_id).first()
         if not product:
             results.append(
@@ -26,13 +31,12 @@ def check_availability(payload: AvailabilityCheckRequest, db: Session = Depends(
                     requested_quantity=item.quantity,
                     available_quantity=0.0,
                     is_available=False,
-                    remarks="Product does not exist"
+                    remarks="Product does not exist",
                 )
             )
             all_available = False
             continue
-            
-        # Get available stock
+
         available_qty = service.get_available_stock(item.product_id)
         is_avail = available_qty >= item.quantity
         if not is_avail:
@@ -41,7 +45,7 @@ def check_availability(payload: AvailabilityCheckRequest, db: Session = Depends(
             remarks = f"Insufficient stock (short by {item.quantity - available_qty:.2f} {unit_code})"
         else:
             remarks = "Available"
-            
+
         results.append(
             AvailabilityResultItem(
                 product_id=item.product_id,
@@ -50,12 +54,13 @@ def check_availability(payload: AvailabilityCheckRequest, db: Session = Depends(
                 requested_quantity=item.quantity,
                 available_quantity=available_qty,
                 is_available=is_avail,
-                remarks=remarks
+                remarks=remarks,
             )
         )
-        
+
     return AvailabilityCheckResponse(results=results, all_available=all_available)
 
-@router.post("/seed")
+
+@router.post("/seed", dependencies=[Depends(require("platform:seed"))])
 def seed_database(clean: bool = Query(False), db: Session = Depends(get_db)):
     return seed_synthetic_data(db, clean=clean)

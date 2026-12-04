@@ -80,11 +80,11 @@ class VendorQuotationIngest(VendorQuotationBase):
 
 
 class VendorQuotationReview(BaseModel):
-    reviewed_by: str = Field(..., min_length=1, max_length=100)
+    reviewed_by: Optional[str] = Field(None, max_length=100)
 
 
 class VendorQuotationReject(BaseModel):
-    rejected_by: str = Field(..., min_length=1, max_length=100)
+    rejected_by: Optional[str] = Field(None, max_length=100)
     rejection_reason: str = Field(..., min_length=1, max_length=255)
 
 

@@ -21,12 +21,7 @@
   in the same call). Rationale: sending a PO is the moment real money and vendor commitment happen —
   splitting "approved" from "sent" would let a PO sit in an ambiguous "approved but not yet sent" state
   that has no real-world equivalent worth modelling.
-- **Auth/RBAC is out of scope entirely.** Every route is open; no route assumes or blocks on an identity
-  system. This was a deliberate scoping decision, not an oversight — RBAC is planned separately and
-  nothing in the procurement modules should need to be redesigned when it lands. The review-queue
-  pattern (§3 below) is explicitly *not* a substitute for auth: it's about data trust (was this line
-  read correctly off a document?), not access control (is this caller allowed to do this?). The two
-  concerns stay orthogonal so adding auth later is additive.
+- **Auth/RBAC and Segregation of Duties (SoD) are layered additively over the domain services.** Every `/api/v1` route enforces an explicit `require(...)` permission (`app/shared/security/policy.py`), and `*_by` / `*_user_id` actor fields are derived server-side from the authenticated `Principal` (`app/shared/security/identity.py`). SoD-1..6 block self-approval, self-inspection, and self-payment (`SOD_ENFORCEMENT=strict|warn|off`). Service-layer unit tests without an active HTTP `Principal` fall back to supplied string fields so existing tests keep working unchanged. The review-queue pattern (§3 below) remains orthogonal to auth: review queues verify data trust (was this OCR line mapped accurately?), while RBAC verifies caller authorization.
 - **Payment approval is hard-gated on `MATCHED`.** `VendorInvoiceService.approve_payment()` raises
   `ConflictError` on anything else, including `MISMATCH` — there is deliberately no "approve anyway"
   override endpoint. Paying a mismatched invoice requires either correcting it and re-matching, or (in a
@@ -198,8 +193,7 @@ called out here so it reads as a decision rather than a gap:
 - A `/dispute` endpoint for `InvoiceStatus.DISPUTED`.
 - Any value-threshold auto-approval for PR/PO, including PRs raised by the reorder-digest workflow (see
   §10 — `source=AUTO_REORDER` records provenance only, it does not skip `submit()`/`approve()`).
-- RBAC/authentication (see §1) — nothing in the dashboard or workflow endpoints assumes or blocks on it
-  either.
+- SSO/OIDC, MFA, self-service signup, email-based password reset (the app has no outbound mail), custom UI-edited roles, and promoting Visitor sandbox changes into real data.
 - A Sales Order module — `PurchaseRequisition.linked_sales_order` stays a free-text field with no FK for
   this reason.
 - A workflow that calls `/goods-receipts` or `/quality-inspections` — see §10.
@@ -239,3 +233,10 @@ called out here so it reads as a decision rather than a gap:
   design — see §1's structural n8n boundary point above), so `n8n/workflows/rfq-broadcast.json` polls
   `GET /rfqs?status=SENT` on a schedule instead. This is the correct shape given that constraint, not a
   workaround for a missing feature.
+
+## 11. Authentication, RBAC, Identity & Visitor Sandbox
+
+- **Opaque HttpOnly cookie sessions + memory-only `X-CSRF-Token` (over JWTs).** The SPA is served same-origin with no CORS. Server-side opaque sessions (`iam.sessions`, storing SHA-256 of 32 random bytes) are immediately revocable on logout, password reset, user disable, or role change, and cleanly bind to Visitor sandbox state.
+- **Static role->permission catalog in code (`app/shared/security/policy.py`).** Keeping the 8 roles and 60 permissions in one Python file (verified in CI against `specs/p1.md` by `backend/scripts/generate_rbac_docs.py --check` and enforced at startup by `verify_route_security(app)`) avoids custom-role UI complexity and prevents unprotected endpoints from shipping.
+- **Soft `*_user_id` columns with no FK to `iam.users`.** Storing nullable `INTEGER` actor IDs without cross-schema foreign keys keeps business tables (`public`) cloneable into `vis_<hex>` sandboxes and keeps legacy pre-IAM rows intact (`NULL` actor IDs bypass SoD checks).
+- **Per-visitor PostgreSQL sandbox schema (`vis_<16 hex>`) + low-privilege `erp_visitor` role.** Rolling back per request breaks multi-step flows (PR -> submit -> approve), and repositories commit per call. Giving each Visitor a disposable cloned schema (`REPEATABLE READ` snapshot or `demo` seed) routed via `VISITOR_DATABASE_URL` and `SET LOCAL search_path` preserves real service logic while database grants structurally prevent writes to `public` or any access to `iam`.

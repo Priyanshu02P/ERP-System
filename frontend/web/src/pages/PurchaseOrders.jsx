@@ -37,11 +37,10 @@ export default function PurchaseOrders({ onNavigate, navParams }) {
     return true;
   }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-  const sendPO = (id) => {
-    openActionModal({
-      title: 'Send purchase order', fields: [{ key: 'approved_by', label: 'Approved by' }], submitLabel: 'Send',
-      onSubmit: async (v) => { await api(`/purchase-orders/${id}/send`, { method: 'POST', body: JSON.stringify({ approved_by: v.approved_by }) }); closeDetailModal(); toast('Purchase order sent.'); await loadPOs(); },
-    });
+  const sendPO = async (id) => {
+    if (!window.confirm('Approve and send this purchase order to the supplier?')) return;
+    try { await api(`/purchase-orders/${id}/send`, { method: 'POST', body: JSON.stringify({}) }); closeDetailModal(); toast('Purchase order sent.'); await loadPOs(); }
+    catch (err) { toast(err.message, 'error'); }
   };
   const confirmPO = async (id) => {
     if (!window.confirm('Mark this purchase order as confirmed by the supplier?')) return;
@@ -51,8 +50,8 @@ export default function PurchaseOrders({ onNavigate, navParams }) {
   const cancelPO = (id) => {
     openActionModal({
       title: 'Cancel purchase order', danger: true, submitLabel: 'Cancel PO',
-      fields: [{ key: 'cancelled_by', label: 'Cancelled by' }, { key: 'cancellation_reason', label: 'Reason', type: 'textarea' }],
-      onSubmit: async (v) => { await api(`/purchase-orders/${id}/cancel`, { method: 'POST', body: JSON.stringify({ cancelled_by: v.cancelled_by, cancellation_reason: v.cancellation_reason }) }); closeDetailModal(); toast('Purchase order cancelled.'); await loadPOs(); },
+      fields: [{ key: 'cancellation_reason', label: 'Reason', type: 'textarea' }],
+      onSubmit: async (v) => { await api(`/purchase-orders/${id}/cancel`, { method: 'POST', body: JSON.stringify({ cancellation_reason: v.cancellation_reason }) }); closeDetailModal(); toast('Purchase order cancelled.'); await loadPOs(); },
     });
   };
 

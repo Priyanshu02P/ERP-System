@@ -40,6 +40,15 @@ Set on the `n8n` service in `docker-compose.yml` (already added there):
 |---|---|
 | `API_BASE_URL` | Base URL for every `httpRequest` node — `http://app:8000/api/v1` inside the compose network |
 | `PURCHASE_MANAGER_TELEGRAM_CHAT_ID` | Where the reorder digest is sent — **not yet in `docker-compose.yml`**, add it alongside the others when you have a real chat id |
+| `ERP_API_KEY_INVOICE_INGEST` | Scoped service API key (`po:read`, `invoice:ingest`) |
+| `ERP_API_KEY_QUOTATION_INGEST` | Scoped service API key (`rfq:read`, `supplier:read`, `quotation:ingest`) |
+| `ERP_API_KEY_RFQ_BROADCAST` | Scoped service API key (`rfq:read`, `supplier:read`) |
+| `ERP_API_KEY_PO_CONFIRM` | Scoped service API key (`po:read`, `po:confirm`) |
+| `ERP_API_KEY_REORDER_DIGEST` | Scoped service API key (`dashboard:read`, `pr:create`) |
+
+## Authentication (API keys)
+
+Every `httpRequest` node sends `Authorization: Bearer {{ $env.ERP_API_KEY_<WORKFLOW> }}`. Issue one scoped API key per workflow from the Admin UI (**Users & Security -> API Keys**) or `POST /api/v1/admin/api-keys`.
 
 ## What's deliberately *not* here
 
@@ -51,5 +60,5 @@ Set on the `n8n` service in `docker-compose.yml` (already added there):
   status field directly — every write is a normal `POST`/`PUT` to an action endpoint
   (`/confirm`, `/select`, `/match`, ...), so `ConflictError`/`ValidationError` protect these workflows
   exactly as they protect a human clicking the wrong button in the UI.
-- **Auth on any of this.** Matches `docs/BUSINESS_DECISIONS.md §1` — RBAC is a separate, later concern;
-  nothing here assumes or blocks on it.
+- **Approval permissions on service API keys.** The API rejects issuing service keys with approval,
+  GRN, QC, user-management, or delete permissions.

@@ -61,9 +61,10 @@ for later phases — nothing sets them yet.)
 | `delete_pr(pr_id)` | Blocked once not `DRAFT` |
 | `add_item(pr_id, item)` / `remove_item(pr_id, item_id)` | Line-item edits, blocked once not `DRAFT` |
 | `submit(pr_id)` | `DRAFT → PENDING_APPROVAL`, requires at least one item |
-| `approve(pr_id, approved_by)` | `PENDING_APPROVAL → APPROVED`, stamps `approved_by`/`approved_at` |
-| `reject(pr_id, rejected_by, rejection_reason)` | `PENDING_APPROVAL → REJECTED` |
-| `get_by_status(status)` / `get_by_department(department)` | Filtered list queries |
+| `approve(pr_id, approved_by, actor)` | `PENDING_APPROVAL → APPROVED`, enforces SoD-1 (`pr.raised_by_user_id != actor.user_id`), stamps server-derived `approved_by`/`approved_by_user_id`/`approved_at` |
+| `reject(pr_id, rejected_by, rejection_reason, actor)` | `PENDING_APPROVAL → REJECTED`, enforces SoD-1, stamps server-derived `rejected_by`/`rejected_by_user_id` |
+| `list_prs(..., actor)` / `get_pr(pr_id, actor)` | Filters to `raised_by_user_id == actor.user_id` when `REQUESTER` holds `own` scope (returns 404 on another user's PR) |
+| `get_by_status(status)` / `get_by_department(department)` | Filtered list queries (accept optional `owner_user_id`) |
 
 ## `RFQService` (`app/procurement/rfq/service.py`)
 
@@ -120,7 +121,7 @@ the approval, since that's the point real vendor commitment happens.
 | `_create_from_quotation(data)` | Copies every `SELECTED` quotation line into PO lines 1:1, links `quotation_id` (unique — one PO per quotation) |
 | `_create_manual(data)` | Builds PO lines directly from `data.items`, no quotation involved |
 | `update_po(po_id, data)` | Header edit, blocked once not `DRAFT` |
-| `send(po_id, approved_by)` | `DRAFT → SENT`, stamps `approved_by`/`approved_at` — the approval-and-dispatch step |
+| `send(po_id, approved_by, actor)` | `DRAFT → SENT`, enforces SoD-2 (`po.created_by_user_id != actor.user_id`), stamps server-derived `approved_by`/`approved_by_user_id`/`approved_at` — the approval-and-dispatch step |
 | `confirm(po_id)` | `SENT → CONFIRMED` — vendor has acknowledged the order |
 | `cancel(po_id, cancelled_by, cancellation_reason)` | `DRAFT`/`SENT → CANCELLED` |
 | `get_by_status(status)` / `get_by_supplier(supplier_id)` | Filtered list queries |
@@ -149,9 +150,9 @@ module's review-queue state — see `../../BUSINESS_DECISIONS.md`.
 | `update_header(invoice_id, data)` | Edits `grn_id`/`vendor_invoice_no`/`invoice_date` while `PENDING_MATCH`/`MISMATCH` |
 | `update_item(invoice_id, item_id, data)` | Review-queue line correction (mirrors `VendorQuotationService.update_item`); recomputes totals |
 | `_pct_diff(actual, expected)` *(static)* | `abs(actual - expected) / abs(expected) * 100`, guarding division by zero |
-| `match(invoice_id, matched_by)` | The 3-way check itself — see `../../BUSINESS_DECISIONS.md §6` for the tolerance numbers and exact comparison logic; stores a full `match_report` JSON; sets `MATCHED`/`MISMATCH`; **re-runnable** from either starting state |
-| `approve_payment(invoice_id, approved_by)` | `MATCHED → APPROVED_FOR_PAYMENT` only |
-| `mark_paid(invoice_id, paid_by)` | `APPROVED_FOR_PAYMENT → PAID` only |
+| `match(invoice_id, matched_by, actor)` | The 3-way check itself — stamps server-derived `matched_by`/`matched_by_user_id`, stores `match_report` JSON, sets `MATCHED`/`MISMATCH`, re-runnable |
+| `approve_payment(invoice_id, approved_by, actor)` | `MATCHED → APPROVED_FOR_PAYMENT` only, enforces SoD-5 (`matched_by_user_id != actor.user_id`), stamps server-derived `approved_by`/`approved_by_user_id` |
+| `mark_paid(invoice_id, paid_by, actor)` | `APPROVED_FOR_PAYMENT → PAID` only, enforces SoD-6 (`approved_by_user_id != actor.user_id`), stamps server-derived `paid_by`/`paid_by_user_id` |
 | `get_by_status(status)` / `get_by_po(po_id)` | Filtered list queries |
 
 ## `ProcurementDashboardService` (`app/procurement/dashboard/service.py`)

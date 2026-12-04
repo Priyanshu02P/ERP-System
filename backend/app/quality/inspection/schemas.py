@@ -34,7 +34,7 @@ class QualityInspectionItemRead(ORMBase):
 
 class QualityInspectionCreate(BaseModel):
     grn_id: int
-    inspector: str = Field(..., min_length=1, max_length=100)
+    inspector: Optional[str] = Field(None, max_length=100)
     # If a deviation is already approved at the moment of recording (e.g.
     # the inspector's supervisor signs off on the spot), pass it here and
     # Inventory is created for DEVIATION items immediately. Otherwise leave
@@ -44,7 +44,7 @@ class QualityInspectionCreate(BaseModel):
 
 
 class QualityInspectionApproveDeviation(BaseModel):
-    approved_by: str = Field(..., min_length=1, max_length=100)
+    approved_by: Optional[str] = Field(None, max_length=100)
 
 
 class QualityInspectionRead(ORMBase):

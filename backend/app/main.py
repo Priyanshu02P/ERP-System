@@ -1,15 +1,18 @@
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.shared.error_handlers import register_exception_handlers
+from app.shared.security.dependencies import verify_route_security
+from app.shared.security.policy import set_current_principal, reset_current_principal
 
-# Each domain owns its own api module. Grouping the imports by domain here
-# mirrors the folder layout under app/ (master_data, procurement, wms, quality,
-# platform) - see docs/HIGH_LEVEL_ARCHITECTURE.md for the full domain map.
+from app.iam.api import admin_router, auth_router
+from app.iam.bootstrap import bootstrap_admin_if_empty, ensure_iam_schema
+from app.iam.sandbox_service import SandboxService, verify_visitor_db_grants
+
 from app.master_data.unit import api as unit_api
 from app.master_data.manufacturer import api as manufacturer_api
 from app.master_data.product import api as product_api
@@ -31,24 +34,49 @@ from app.quality.inspection import api as quality_inspection_api
 from app.platform.search import api as search_api
 from app.platform.logs import api as logs_api
 
-from app.db.connection import Base, engine
+from app.db.connection import Base, SessionLocal, engine
 from app.db import model_registry  # noqa: F401 - importing registers every model on Base.metadata
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Creates any tables that don't exist yet. This is idempotent (it never
-    # touches tables that already exist), so it's safe to run on every
-    # startup - a fresh `docker compose up --build` works immediately
-    # without a manual `alembic upgrade head` step. Once the schema is
-    # established, use Alembic migrations for further changes.
+    ensure_iam_schema()
     Base.metadata.create_all(bind=engine)
+    verify_route_security(app)
+    verify_visitor_db_grants()
+    db = SessionLocal()
+    try:
+        bootstrap_admin_if_empty(db)
+        SandboxService(db).sweep_expired()
+    finally:
+        db.close()
     yield
 
 
-app = FastAPI(title=settings.project_name, lifespan=lifespan)
+_is_dev = settings.env.lower() == "dev"
+app = FastAPI(
+    title=settings.project_name,
+    lifespan=lifespan,
+    docs_url="/docs" if _is_dev else None,
+    redoc_url="/redoc" if _is_dev else None,
+    openapi_url="/openapi.json" if _is_dev else None,
+)
+
+
+@app.middleware("http")
+async def _principal_context_cleanup(request: Request, call_next):
+    token = set_current_principal(None)
+    try:
+        return await call_next(request)
+    finally:
+        reset_current_principal(token)
+
 
 register_exception_handlers(app)
+
+# iam / auth
+app.include_router(auth_router, prefix=settings.api_v1_prefix)
+app.include_router(admin_router, prefix=settings.api_v1_prefix)
 
 # master_data
 app.include_router(unit_api.router, prefix=settings.api_v1_prefix)
@@ -96,15 +124,8 @@ _assets_dir = _resolve_dir([
     "/code/frontend/assets",
 ])
 if _assets_dir:
-    # Product images (e.g. /assets/products/PROD-001.png), unrelated to the
-    # React build output below.
     app.mount("/assets", StaticFiles(directory=_assets_dir), name="assets")
 
-# The React frontend (built via `npm run build` in frontend/web, see
-# frontend/web/vite.config.js) is emitted to frontend/dist. Its JS/CSS
-# bundles live under /app/ (configured via vite's build.assetsDir) so they
-# never collide with the /assets mount above. Mounting it last, with
-# html=True, means it also serves dist/index.html for "/".
 _dist_dir = _resolve_dir([
     "frontend/dist",
     "../frontend/dist",

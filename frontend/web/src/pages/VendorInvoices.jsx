@@ -29,17 +29,19 @@ export default function VendorInvoices({ navParams }) {
     return true;
   }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-  const approvePay = (id) => {
-    openActionModal({
-      title: 'Approve for payment', fields: [{ key: 'approved_by', label: 'Approved by' }], submitLabel: 'Approve',
-      onSubmit: async (v) => { await api(`/vendor-invoices/${id}/approve`, { method: 'POST', body: JSON.stringify({ approved_by: v.approved_by }) }); closeDetailModal(); toast('Invoice approved for payment.'); await loadInvoices(); },
-    });
+  const approvePay = async (id) => {
+    if (!window.confirm('Approve this invoice for payment?')) return;
+    try {
+      await api(`/vendor-invoices/${id}/approve-payment`, { method: 'POST', body: JSON.stringify({}) });
+      closeDetailModal(); toast('Invoice approved for payment.'); await loadInvoices();
+    } catch (err) { toast(err.message, 'error'); }
   };
-  const markPaid = (id) => {
-    openActionModal({
-      title: 'Mark as paid', fields: [{ key: 'payment_reference', label: 'Payment reference' }], submitLabel: 'Mark paid',
-      onSubmit: async (v) => { await api(`/vendor-invoices/${id}/pay`, { method: 'POST', body: JSON.stringify({ payment_reference: v.payment_reference }) }); closeDetailModal(); toast('Invoice marked as paid.'); await loadInvoices(); },
-    });
+  const markPaid = async (id) => {
+    if (!window.confirm('Mark this invoice as paid?')) return;
+    try {
+      await api(`/vendor-invoices/${id}/mark-paid`, { method: 'POST', body: JSON.stringify({}) });
+      closeDetailModal(); toast('Invoice marked as paid.'); await loadInvoices();
+    } catch (err) { toast(err.message, 'error'); }
   };
   const disputeInvoice = (id) => {
     openActionModal({

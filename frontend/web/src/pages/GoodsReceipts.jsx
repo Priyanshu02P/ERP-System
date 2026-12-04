@@ -109,7 +109,6 @@ export default function GoodsReceipts({ onNavigate, navParams }) {
 function GRNCreateModal({ purchaseOrders, suppliers, products, locations, warehouses, prefillPoId, onClose, onSubmit }) {
   const [poId, setPoId] = useState(prefillPoId ? String(prefillPoId) : '');
   const [receivedDate, setReceivedDate] = useState(todayISO());
-  const [receivedBy, setReceivedBy] = useState('');
   const [locationId, setLocationId] = useState('');
   const [rows, setRows] = useState([]);
 
@@ -142,7 +141,7 @@ function GRNCreateModal({ purchaseOrders, suppliers, products, locations, wareho
       batch_number: i.batch_number || undefined, location_id: i.location_id ? Number(i.location_id) : undefined,
     }));
     if (!items.length) return;
-    onSubmit({ po_id: Number(poId), received_date: receivedDate, received_by: receivedBy || undefined, items });
+    onSubmit({ po_id: Number(poId), received_date: receivedDate, items });
   };
 
   return (
@@ -157,7 +156,6 @@ function GRNCreateModal({ purchaseOrders, suppliers, products, locations, wareho
           </div>
           <div className="form-group"><label>Received date</label><input type="date" required max={todayISO()} value={receivedDate} onChange={(e) => setReceivedDate(e.target.value)} /></div>
         </div>
-        <div className="form-group"><label>Received by (optional)</label><input type="text" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} /></div>
         <div className="form-subhead">Line items</div>
         {po ? (
           <LineItemsBuilder label="Items received" fields={fields} rows={rows} setRows={setRows} />

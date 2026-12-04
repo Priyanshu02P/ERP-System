@@ -13,3 +13,8 @@ indev/
 
 .venv/
 .pytest_cache/
+
+
+specs
+
+node_modules

@@ -44,6 +44,12 @@ services:
         condition: service_completed_successfully
     environment:
       DATABASE_URL: postgresql+psycopg2://inventory:inventory@postgres:5432/inventory_db
+      VISITOR_DATABASE_URL: postgresql+psycopg2://erp_visitor:erp_visitor_sandbox_only@postgres:5432/inventory_db
+      ENV: ${ENV:-dev}
+      SOD_ENFORCEMENT: ${SOD_ENFORCEMENT:-strict}
+      VISITOR_SANDBOX_SOURCE: ${VISITOR_SANDBOX_SOURCE:-snapshot}
+      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
     ports:
       - "8000:8000"
     volumes:

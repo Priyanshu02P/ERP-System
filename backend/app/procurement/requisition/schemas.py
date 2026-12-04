@@ -24,7 +24,7 @@ class PurchaseRequisitionItemRead(ORMBase, PurchaseRequisitionItemBase):
 
 class PurchaseRequisitionBase(BaseModel):
     department: str = Field(..., min_length=1, max_length=100)
-    raised_by: str = Field(..., min_length=1, max_length=100)
+    raised_by: Optional[str] = Field(None, max_length=100)
     priority: PRPriority = PRPriority.NORMAL
     required_by_date: date
     reason: Optional[str] = Field(None, max_length=255)
@@ -45,17 +45,18 @@ class PurchaseRequisitionUpdate(BaseModel):
 
 
 class PurchaseRequisitionApprove(BaseModel):
-    approved_by: str = Field(..., min_length=1, max_length=100)
+    approved_by: Optional[str] = Field(None, max_length=100)
 
 
 class PurchaseRequisitionReject(BaseModel):
-    rejected_by: str = Field(..., min_length=1, max_length=100)
+    rejected_by: Optional[str] = Field(None, max_length=100)
     rejection_reason: str = Field(..., min_length=1, max_length=255)
 
 
 class PurchaseRequisitionRead(ORMBase, PurchaseRequisitionBase):
     id: int
     pr_number: str
+    raised_by: str
     status: PRStatus
     source: SourceChannel
     approved_by: Optional[str] = None

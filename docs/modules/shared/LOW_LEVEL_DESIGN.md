@@ -18,10 +18,11 @@ classes, cross-cutting utilities, and the vocabulary of errors every service spe
 | `schemas_common.py` | Shared Pydantic base classes (e.g. `ORMBase`) reused by every domain's `schemas.py` |
 | `base_repository.py` | `BaseRepository[ModelType]` |
 | `base_service.py` | `BaseService[ModelType]` |
-| `exceptions.py` | `ServiceError`, `NotFoundError`, `ConflictError`, `ValidationError`, `ReferencedEntityError` |
+| `exceptions.py` | `ServiceError`, `NotFoundError`, `ConflictError`, `ValidationError`, `ReferencedEntityError`, `AuthenticationError`, `PermissionDeniedError`, `SandboxExpiredError`, `RateLimitError`, `SandboxUnavailableError` |
 | `fuzzy_match.py` | Stdlib-only fuzzy text matcher used by the review-queue pattern |
-| `transaction_logger.py` | Audit-trail writer (`log_transaction`) and reader (`read_transactions`) |
-| `error_handlers.py` | Maps the four typed exceptions above to HTTP responses, registered once in `app/main.py` |
+| `transaction_logger.py` | Audit-trail writer (`log_transaction`, `log_security_event`) and reader (`read_audit_logs`, `read_transactions`) backed by `iam.audit_log` + `backend/transaction.log` |
+| `error_handlers.py` | Maps all typed exceptions above to HTTP responses (with additive `code`), registered once in `app/main.py` |
+| `security/` | `policy.py` (8 roles, 60 permissions, `Principal`, `ContextVar`), `passwords.py` (`argon2id`), `rate_limit.py`, `dependencies.py` (`get_principal`, `require`, `verify_route_security`), `identity.py` (`resolve_actor_identity`, `enforce_sod`) |
 
 ## `BaseService[ModelType]` (`base_service.py`)
 
@@ -66,19 +67,30 @@ AI-parsed lines into "confidently mapped" vs. "needs human review".
 | `ProductMatchResult(product_id, confidence)` | The outcome — `product_id` is `None` below threshold even though `confidence` is always populated, so a review UI can show "closest guess: 0.42" |
 | `best_product_match(raw_description, candidates, threshold=0.55)` | Scores `raw_description` against every candidate's `name` and `code` (best of the two), returns the single best match; `product_id` only set if `confidence >= threshold` |
 
-## Transaction log (`transaction_logger.py`)
+## Audit & transaction log (`transaction_logger.py`)
 
-Writes one JSON line per business action to `backend/transaction.log`
-(`log_transaction(action, entity_type, entity_id, details)`), read back via `GET /api/v1/logs`
-(exposed through `app/platform/logs/api.py`). Every state-changing service method across every domain
-calls this — see `TransactionAction` for the full enum of ~40 actions. This is the audit trail: who did
-what, when, to which record, without needing a separate audit table per entity.
+Writes structured `BUSINESS` and `SECURITY` entries to `iam.audit_log` via the privileged IAM
+session factory (with `actor_kind`, `actor_user_id`, `actor_username`, `sandbox_id`, `ip_address`)
+and appends a JSON line to `backend/transaction.log`. `read_audit_logs()` reads `iam.audit_log`
+with category, sandbox, and search filtering for `GET /api/v1/logs`.
+
+## Security kernel (`app/shared/security/`)
+
+- `policy.py`: Single source of truth for `Role`, the 60-permission `PERMISSIONS` catalog, `ROLE_GRANTS`, `VISITOR_EXCLUDED_PERMISSIONS`, `API_KEY_FORBIDDEN_PERMISSIONS`, `Principal`, `SandboxRef`, and `_principal_ctx` (`ContextVar`).
+- `passwords.py`: `argon2id` hashing (`argon2-cffi`), constant-time `dummy_verify`, password/username policy checks, SHA-256 token hashing.
+- `dependencies.py`: `get_principal` (cookie session + Bearer API key + CSRF + forced password change + Visitor sandbox provisioning), `require(*perms, any_of=False)`, `authenticated_only`, `public_route`, and `verify_route_security(app)`.
+- `identity.py`: `resolve_actor_identity` (derives `*_by` and `*_user_id` from `Principal`; logs `IDENTITY_OVERRIDE_IGNORED` on mismatched client input) and `enforce_sod` (SoD-1..6 under `SOD_ENFORCEMENT=strict|warn|off`).
 
 ## Error handling → HTTP status codes (`error_handlers.py`)
 
 | Exception | HTTP status | Raised when |
 |---|---|---|
-| `NotFoundError` | 404 | `BaseService.get()` can't find the id |
+| `NotFoundError` | 404 | `BaseService.get()` can't find the id (or `REQUESTER` accesses another user's PR) |
 | `ValidationError` | 422 | A business rule about the *shape* of the request fails (unmapped line, missing FK, out-of-range value) |
-| `ConflictError` | 409 | A business rule about *state* fails (wrong status for this transition, already-done action) |
+| `ConflictError` | 409 | A business rule about *state* fails (wrong status for this transition, already-done action, sandbox quota exceeded) |
 | `ReferencedEntityError` | 409 | A delete would orphan something that still points at it |
+| `AuthenticationError` | 401 | Missing/invalid/expired/revoked session or API key (`code: unauthenticated`) |
+| `PermissionDeniedError` | 403 | Missing permission (`forbidden`), CSRF (`csrf_failed`), `password_change_required`, or `sod_violation` |
+| `SandboxExpiredError` | 410 | Visitor sandbox expired (`code: sandbox_expired`) |
+| `RateLimitError` | 429 | Rate limit exceeded (`code: rate_limited` + `Retry-After`) |
+| `SandboxUnavailableError` | 503 | Sandbox creation failed or cap reached (`code: sandbox_unavailable`) |

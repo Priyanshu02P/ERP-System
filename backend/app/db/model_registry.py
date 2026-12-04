@@ -5,7 +5,7 @@ Import every model, from every domain, here so that:
   2. string-based relationship references (e.g. "Product") resolve correctly.
 
 Models live inside their owning domain (see app/master_data, app/procurement,
-app/wms, app/quality) rather than in one flat package. This module is the
+app/wms, app/quality, app/iam) rather than in one flat package. This module is the
 single place that pulls them all together for SQLAlchemy's benefit; domain
 code itself never needs to import from here.
 """
@@ -30,6 +30,8 @@ from app.wms.inventory.models import Inventory
 from app.wms.goods_receipt.models import GoodsReceipt, GoodsReceiptItem
 
 from app.quality.inspection.models import QualityInspection, QualityInspectionItem
+
+from app.iam.models import ApiKey, AuditLog, Sandbox, User, UserRole, UserSession
 
 __all__ = [
     "Unit",
@@ -57,4 +59,10 @@ __all__ = [
     "GoodsReceiptItem",
     "QualityInspection",
     "QualityInspectionItem",
+    "User",
+    "UserRole",
+    "UserSession",
+    "ApiKey",
+    "Sandbox",
+    "AuditLog",
 ]

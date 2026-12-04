@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -20,8 +20,20 @@ class PurchaseRequisitionRepository(BaseRepository[PurchaseRequisition]):
             or 0
         )
 
-    def get_by_status(self, status: PRStatus) -> List[PurchaseRequisition]:
-        return self.db.query(PurchaseRequisition).filter(PurchaseRequisition.status == status).all()
+    def get_by_status(self, status: PRStatus, owner_user_id: Optional[int] = None) -> List[PurchaseRequisition]:
+        q = self.db.query(PurchaseRequisition).filter(PurchaseRequisition.status == status)
+        if owner_user_id is not None:
+            q = q.filter(PurchaseRequisition.raised_by_user_id == owner_user_id)
+        return q.all()
 
-    def get_by_department(self, department: str) -> List[PurchaseRequisition]:
-        return self.db.query(PurchaseRequisition).filter(PurchaseRequisition.department == department).all()
+    def get_by_department(self, department: str, owner_user_id: Optional[int] = None) -> List[PurchaseRequisition]:
+        q = self.db.query(PurchaseRequisition).filter(PurchaseRequisition.department == department)
+        if owner_user_id is not None:
+            q = q.filter(PurchaseRequisition.raised_by_user_id == owner_user_id)
+        return q.all()
+
+    def paginate_owned(self, skip: int = 0, limit: int = 100, owner_user_id: Optional[int] = None) -> List[PurchaseRequisition]:
+        q = self.db.query(PurchaseRequisition)
+        if owner_user_id is not None:
+            q = q.filter(PurchaseRequisition.raised_by_user_id == owner_user_id)
+        return q.offset(skip).limit(limit).all()
