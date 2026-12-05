@@ -39,8 +39,18 @@ def _load_seed_data() -> dict[str, Any]:
         return json.load(f)
 
 
-def seed_synthetic_data(db: Session, clean: bool = False) -> dict:
+def seed_synthetic_data(
+    db: Session, clean: bool = False, include_procurement: bool = False, load_ml_pack: bool = False
+) -> dict:
+    """Base seed (units..inventory). `include_procurement` adds the procurement demo chain and
+    `load_ml_pack` loads ml_artifacts/ (needs the procurement demo data: the pack refers to its
+    PO-1/GRN-1/PROD-008 rows)."""
+    # Imported lazily: the procurement seeder pulls in many model modules.
+    from app.platform.seed.procurement_seed import clear_procurement_data, seed_procurement_data
+
     if clean:
+        # Procurement chain first: it references products, locations and inventory
+        clear_procurement_data(db)
         # Delete existing data in reverse dependency order
         db.query(Inventory).delete()
         db.query(Location).delete()
@@ -55,6 +65,19 @@ def seed_synthetic_data(db: Session, clean: bool = False) -> dict:
 
     # Check if we already have data
     if db.query(Product).first() is not None:
+        # Base data already there (e.g. DB seeded before procurement demo data existed):
+        # top up with procurement data instead of forcing a destructive clean re-seed.
+        if include_procurement:
+            added = seed_procurement_data(db)
+            ml_pack = _load_ml_pack(db) if load_ml_pack else None
+            if added.get("status") != "skipped" or (ml_pack and ml_pack.get("loaded")):
+                db.commit()
+                log_transaction(TransactionAction.SEED, "Database", None, {"procurement": added})
+                result = {"status": "success", "message": "Base data already present; demo data added.",
+                          "counts": {"procurement": added}}
+                if ml_pack is not None:
+                    result["ml_pack"] = ml_pack
+                return result
         return {"status": "skipped", "message": "Database already contains product records. Use clean=true to re-seed."}
 
     data = _load_seed_data()
@@ -210,6 +233,29 @@ def seed_synthetic_data(db: Session, clean: bool = False) -> dict:
         "inventories": len(inventory_rows),
     }
 
+    if include_procurement:
+        counts["procurement"] = seed_procurement_data(db)
+        db.commit()
+
+    ml_pack = _load_ml_pack(db) if (include_procurement and load_ml_pack) else None
+
     log_transaction(TransactionAction.SEED, "Database", None, counts)
 
-    return {"status": "success", "message": "Database seeded from seed_data.json successfully.", "counts": counts}
+    result = {"status": "success", "message": "Database seeded from seed_data.json successfully.", "counts": counts}
+    if ml_pack is not None:
+        result["ml_pack"] = ml_pack
+    return result
+
+
+def _load_ml_pack(db: Session) -> dict:
+    """Load ml_artifacts/ (weld, maintenance, WMS, procurement insights). Never fails the seed: a problem is
+    returned in the response so it is visible instead of silently leaving the insight pages empty."""
+    from app.analytics.loader.service import PackLoaderService  # lazy: loader imports this module
+
+    try:
+        res = PackLoaderService(db).load_pack()
+        results = [{"model": r.model, "status": r.status, "rows": r.rows_loaded} for r in res.results]
+        return {"status": "ok", "loaded": any(r["status"] == "loaded" for r in results), "results": results}
+    except Exception as exc:  # noqa: BLE001
+        db.rollback()
+        return {"status": "error", "loaded": False, "message": str(exc)}

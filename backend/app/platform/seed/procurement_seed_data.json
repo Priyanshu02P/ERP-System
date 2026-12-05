@@ -1,0 +1,1158 @@
+{
+  "_readme": "Procurement demo data. Ages are 'days ago' (age_days) and offsets are days from today (negative = in the past). Cross-references use keys defined in this file (pr/rfq/quotation/po/grn/qc) or human codes (product_code, supplier_code, location_code). Document numbers are assigned in list order as PREFIX-<year>-<5 digits>. The first PO/GRN (PO-<yr>-00001, GRN-<yr>-00001, PROD-008) and second PO (PROD-010) intentionally match the rows that ml_artifacts/ (weld predictions, procurement CSVs) refer to, so the ML pack loads cleanly.",
+  "products": [
+    {
+      "code": "PROD-008",
+      "name": "Welded Support Frame",
+      "description": "Welded support frame (demo item for weld screening)",
+      "product_type": "WIP",
+      "part_number": "WSF-800",
+      "unit_code": "PCS"
+    },
+    {
+      "code": "PROD-009",
+      "name": "Welded Bracket Assembly",
+      "description": "Welded bracket assembly (demo item for weld screening)",
+      "product_type": "WIP",
+      "part_number": "WBA-450",
+      "unit_code": "PCS"
+    },
+    {
+      "code": "PROD-010",
+      "name": "Bearing Assembly SKF-6205",
+      "description": "Bearing assembly, spare part for compressors",
+      "product_type": "RAW",
+      "part_number": "BRG-6205",
+      "unit_code": "PCS"
+    },
+    {
+      "code": "PROD-011",
+      "name": "Compressor Seal Kit",
+      "description": "Seal kit, spare part for compressors",
+      "product_type": "RAW",
+      "part_number": "CSK-110",
+      "unit_code": "PCS"
+    },
+    {
+      "code": "PROD-012",
+      "name": "Intake Filter Element",
+      "description": "Intake filter element, spare part",
+      "product_type": "RAW",
+      "part_number": "IFE-204",
+      "unit_code": "PCS"
+    }
+  ],
+  "suppliers": [
+    {
+      "code": "SUP-001",
+      "name": "Apex Steel & Fabrication Co.",
+      "gstin": "27AABCA4521F1Z5",
+      "address": "Plot 14, MIDC Bhosari, Pune, Maharashtra 411026",
+      "contact_person": "Rakesh Deshmukh",
+      "phone": "+91 20 2712 4400",
+      "email": "sales@apexsteelfab.example",
+      "category": "STEEL",
+      "default_payment_terms": "Net 30",
+      "manufacturer_code": "MFG-003"
+    },
+    {
+      "code": "SUP-002",
+      "name": "Precision Bearings & Seals Ltd.",
+      "gstin": "27AAECP8812K1ZP",
+      "address": "Unit 7, Andheri Industrial Estate, Mumbai, Maharashtra 400093",
+      "contact_person": "Neha Kulkarni",
+      "phone": "+91 22 4015 7788",
+      "email": "orders@precisionbearings.example",
+      "category": "HARDWARE",
+      "default_payment_terms": "Net 15",
+      "manufacturer_code": "MFG-001"
+    },
+    {
+      "code": "SUP-003",
+      "name": "Metro Industrial Consumables",
+      "gstin": "27AAFCM3390B1Z2",
+      "address": "Gala 22, Kalamboli Steel Market, Navi Mumbai, Maharashtra 410218",
+      "contact_person": "Imran Shaikh",
+      "phone": "+91 22 2742 1190",
+      "email": "info@metroconsumables.example",
+      "category": "CONSUMABLES",
+      "default_payment_terms": "Net 45",
+      "manufacturer_code": "MFG-003"
+    },
+    {
+      "code": "SUP-004",
+      "name": "Bharat Copper & Cables",
+      "gstin": "27AABCB7745D1ZQ",
+      "address": "B-31, MIDC Waluj, Chhatrapati Sambhajinagar, Maharashtra 431136",
+      "contact_person": "Suresh Patil",
+      "phone": "+91 240 255 3321",
+      "email": "quotes@bharatcopper.example",
+      "category": "OTHER",
+      "default_payment_terms": "Net 30",
+      "manufacturer_code": "MFG-002"
+    },
+    {
+      "code": "SUP-005",
+      "name": "Sigma Electronic Components",
+      "gstin": "27AAHCS2210M1ZV",
+      "address": "Shop 5, Lamington Road, Mumbai, Maharashtra 400007",
+      "contact_person": "Priya Nair",
+      "phone": "+91 22 2389 6642",
+      "email": "sales@sigmaelectronic.example",
+      "category": "OTHER",
+      "default_payment_terms": "Net 30",
+      "manufacturer_code": "MFG-002"
+    },
+    {
+      "code": "SUP-006",
+      "name": "Western Lube & Oil Traders",
+      "gstin": "27AADCW9087E1Z8",
+      "address": "Survey 88, Hingna Road, Nagpur, Maharashtra 440016",
+      "contact_person": "Anil Gawande",
+      "phone": "+91 712 270 4415",
+      "email": "trade@westernlube.example",
+      "category": "CONSUMABLES",
+      "default_payment_terms": "Net 30",
+      "manufacturer_code": "MFG-003"
+    }
+  ],
+  "preferred_suppliers": {
+    "PROD-001": "SUP-001",
+    "PROD-002": "SUP-004",
+    "PROD-004": "SUP-005",
+    "PROD-007": "SUP-006"
+  },
+  "requisitions": [
+    {
+      "key": "pr1",
+      "status": "CONVERTED",
+      "priority": "NORMAL",
+      "department": "Production",
+      "raised_by": "production_lead",
+      "age_days": 52,
+      "required_by_offset": -30,
+      "reason": "Frame fabrication batch - steel rod stock below reorder level",
+      "linked_sales_order": "SO-2026-0098",
+      "source": "MANUAL",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 51,
+      "items": [
+        {
+          "product_code": "PROD-001",
+          "quantity": 500,
+          "current_stock_snapshot": 105,
+          "notes": "10mm, structural grade"
+        }
+      ]
+    },
+    {
+      "key": "pr2",
+      "status": "CONVERTED",
+      "priority": "NORMAL",
+      "department": "Production",
+      "raised_by": "production_lead",
+      "age_days": 38,
+      "required_by_offset": -18,
+      "reason": "Wiring harness run for gearbox orders",
+      "linked_sales_order": "SO-2026-0112",
+      "source": "MANUAL",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 37,
+      "items": [
+        {
+          "product_code": "PROD-002",
+          "quantity": 800,
+          "current_stock_snapshot": 50,
+          "notes": "2mm copper, annealed"
+        }
+      ]
+    },
+    {
+      "key": "pr3",
+      "status": "APPROVED",
+      "priority": "URGENT",
+      "department": "Assembly",
+      "raised_by": "assembly_supervisor",
+      "age_days": 14,
+      "required_by_offset": 10,
+      "reason": "Control board shortage blocking Industrial Widget line",
+      "linked_sales_order": "SO-2026-0131",
+      "source": "API",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 13,
+      "items": [
+        {
+          "product_code": "PROD-004",
+          "quantity": 200,
+          "current_stock_snapshot": 35,
+          "notes": "Rev 2 only"
+        }
+      ]
+    },
+    {
+      "key": "pr4",
+      "status": "APPROVED",
+      "priority": "NORMAL",
+      "department": "Maintenance",
+      "raised_by": "maintenance_planner",
+      "age_days": 9,
+      "required_by_offset": 14,
+      "reason": "Hydraulic press top-up and scheduled oil change",
+      "source": "TELEGRAM_BOT",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 8,
+      "items": [
+        {
+          "product_code": "PROD-007",
+          "quantity": 300,
+          "current_stock_snapshot": 60,
+          "notes": "ISO 46"
+        }
+      ]
+    },
+    {
+      "key": "pr5",
+      "status": "PENDING_APPROVAL",
+      "priority": "URGENT",
+      "department": "Stores",
+      "raised_by": "auto_reorder",
+      "age_days": 3,
+      "required_by_offset": 7,
+      "reason": "Auto-raised: stock at or below reorder point",
+      "source": "AUTO_REORDER",
+      "items": [
+        {
+          "product_code": "PROD-001",
+          "quantity": 300,
+          "current_stock_snapshot": 105
+        },
+        {
+          "product_code": "PROD-002",
+          "quantity": 400,
+          "current_stock_snapshot": 50
+        }
+      ]
+    },
+    {
+      "key": "pr6",
+      "status": "DRAFT",
+      "priority": "NORMAL",
+      "department": "Stores",
+      "raised_by": "store_keeper",
+      "age_days": 1,
+      "required_by_offset": 21,
+      "reason": "Buffer stock ahead of month-end",
+      "source": "MANUAL",
+      "items": [
+        {
+          "product_code": "PROD-007",
+          "quantity": 100,
+          "current_stock_snapshot": 60
+        }
+      ]
+    },
+    {
+      "key": "pr7",
+      "status": "REJECTED",
+      "priority": "NORMAL",
+      "department": "Production",
+      "raised_by": "production_lead",
+      "age_days": 20,
+      "required_by_offset": -5,
+      "reason": "Sub-assembly Alpha for trial build",
+      "source": "MANUAL",
+      "rejected_by": "purchase_manager",
+      "rejected_age_days": 19,
+      "rejection_reason": "Duplicate of open demand; use existing stock held in WH1",
+      "items": [
+        {
+          "product_code": "PROD-003",
+          "quantity": 40,
+          "current_stock_snapshot": 10
+        }
+      ]
+    },
+    {
+      "key": "pr8",
+      "status": "CONVERTED",
+      "priority": "URGENT",
+      "department": "Assembly",
+      "raised_by": "assembly_supervisor",
+      "age_days": 47,
+      "required_by_offset": -30,
+      "reason": "Control boards for gearbox controller upgrade",
+      "linked_sales_order": "SO-2026-0090",
+      "source": "MANUAL",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 46,
+      "items": [
+        {
+          "product_code": "PROD-004",
+          "quantity": 50,
+          "current_stock_snapshot": 5
+        }
+      ]
+    }
+  ],
+  "rfqs": [
+    {
+      "key": "rfq1",
+      "pr": "pr1",
+      "status": "CLOSED",
+      "age_days": 50,
+      "due_offset": -43,
+      "delivery_location": "Main Warehouse, 100 Logistics Way",
+      "items": [
+        {
+          "product_code": "PROD-001",
+          "quantity": 500,
+          "delivery_offset": -35
+        }
+      ],
+      "suppliers": [
+        {
+          "supplier_code": "SUP-001",
+          "channel": "EMAIL",
+          "response_status": "RESPONDED"
+        },
+        {
+          "supplier_code": "SUP-002",
+          "channel": "EMAIL",
+          "response_status": "RESPONDED"
+        },
+        {
+          "supplier_code": "SUP-004",
+          "channel": "EMAIL",
+          "response_status": "NO_RESPONSE"
+        }
+      ]
+    },
+    {
+      "key": "rfq2",
+      "pr": "pr2",
+      "status": "CLOSED",
+      "age_days": 36,
+      "due_offset": -30,
+      "delivery_location": "Main Warehouse, 100 Logistics Way",
+      "items": [
+        {
+          "product_code": "PROD-002",
+          "quantity": 800,
+          "delivery_offset": -20
+        }
+      ],
+      "suppliers": [
+        {
+          "supplier_code": "SUP-004",
+          "channel": "EMAIL",
+          "response_status": "RESPONDED"
+        },
+        {
+          "supplier_code": "SUP-002",
+          "channel": "WHATSAPP",
+          "response_status": "RESPONDED"
+        },
+        {
+          "supplier_code": "SUP-001",
+          "channel": "EMAIL",
+          "response_status": "NO_RESPONSE"
+        }
+      ]
+    },
+    {
+      "key": "rfq3",
+      "pr": "pr3",
+      "status": "RESPONSES_RECEIVED",
+      "age_days": 12,
+      "due_offset": 2,
+      "delivery_location": "Main Warehouse, 100 Logistics Way",
+      "items": [
+        {
+          "product_code": "PROD-004",
+          "quantity": 200,
+          "delivery_offset": 10
+        }
+      ],
+      "suppliers": [
+        {
+          "supplier_code": "SUP-005",
+          "channel": "EMAIL",
+          "response_status": "RESPONDED"
+        },
+        {
+          "supplier_code": "SUP-002",
+          "channel": "TELEGRAM",
+          "response_status": "RESPONDED"
+        },
+        {
+          "supplier_code": "SUP-003",
+          "channel": "EMAIL",
+          "response_status": "SENT"
+        }
+      ]
+    },
+    {
+      "key": "rfq4",
+      "pr": "pr4",
+      "status": "SENT",
+      "age_days": 6,
+      "due_offset": 3,
+      "delivery_location": "Overflow Warehouse, 200 Warehouse Row",
+      "items": [
+        {
+          "product_code": "PROD-007",
+          "quantity": 300,
+          "delivery_offset": 14
+        }
+      ],
+      "suppliers": [
+        {
+          "supplier_code": "SUP-003",
+          "channel": "EMAIL",
+          "response_status": "SENT"
+        },
+        {
+          "supplier_code": "SUP-006",
+          "channel": "WHATSAPP",
+          "response_status": "SENT"
+        }
+      ]
+    },
+    {
+      "key": "rfq5",
+      "pr": "pr8",
+      "status": "CLOSED",
+      "age_days": 45,
+      "due_offset": -40,
+      "delivery_location": "Main Warehouse, 100 Logistics Way",
+      "items": [
+        {
+          "product_code": "PROD-004",
+          "quantity": 50,
+          "delivery_offset": -32
+        }
+      ],
+      "suppliers": [
+        {
+          "supplier_code": "SUP-005",
+          "channel": "EMAIL",
+          "response_status": "RESPONDED"
+        }
+      ]
+    },
+    {
+      "key": "rfq6",
+      "pr": null,
+      "status": "DRAFT",
+      "age_days": 1,
+      "due_offset": 6,
+      "delivery_location": "Main Warehouse, 100 Logistics Way",
+      "items": [
+        {
+          "product_code": "PROD-001",
+          "quantity": 250,
+          "delivery_offset": 15
+        }
+      ],
+      "suppliers": []
+    }
+  ],
+  "quotations": [
+    {
+      "key": "q1",
+      "rfq": "rfq1",
+      "supplier_code": "SUP-001",
+      "vendor_quotation_no": "AS/Q/2291",
+      "age_days": 47,
+      "validity_offset": -17,
+      "payment_terms": "Net 30",
+      "lead_time_days": 7,
+      "status": "SELECTED",
+      "source": "EMAIL_PARSER",
+      "source_confidence": 0.96,
+      "reviewed_by": "purchase_officer",
+      "reviewed_age_days": 46,
+      "items": [
+        {
+          "product_code": "PROD-001",
+          "raw_description": "MS Rod 10mm HT structural",
+          "quantity": 500,
+          "rate": 78.5,
+          "gst_rate": 18,
+          "match_confidence": 0.93
+        }
+      ]
+    },
+    {
+      "key": "q2",
+      "rfq": "rfq1",
+      "supplier_code": "SUP-002",
+      "vendor_quotation_no": "PBS-QT-0417",
+      "age_days": 46,
+      "validity_offset": -16,
+      "payment_terms": "Net 15",
+      "lead_time_days": 5,
+      "status": "REVIEWED",
+      "source": "MANUAL",
+      "reviewed_by": "purchase_officer",
+      "reviewed_age_days": 46,
+      "items": [
+        {
+          "product_code": "PROD-001",
+          "raw_description": "Steel Rod 10mm",
+          "quantity": 500,
+          "rate": 84.0,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "q3",
+      "rfq": "rfq2",
+      "supplier_code": "SUP-004",
+      "vendor_quotation_no": "BCC/26/0381",
+      "age_days": 33,
+      "validity_offset": -3,
+      "payment_terms": "Net 30",
+      "lead_time_days": 10,
+      "status": "SELECTED",
+      "source": "MANUAL",
+      "reviewed_by": "purchase_officer",
+      "reviewed_age_days": 33,
+      "items": [
+        {
+          "product_code": "PROD-002",
+          "raw_description": "Copper Wire 2mm annealed",
+          "quantity": 800,
+          "rate": 41.8,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "q4",
+      "rfq": "rfq2",
+      "supplier_code": "SUP-002",
+      "vendor_quotation_no": "PBS-QT-0433",
+      "age_days": 33,
+      "validity_offset": -3,
+      "payment_terms": "Net 15",
+      "lead_time_days": 18,
+      "status": "REJECTED",
+      "source": "MANUAL",
+      "rejected_by": "purchase_manager",
+      "rejected_age_days": 32,
+      "rejection_reason": "Rate 11% above best quote and lead time too long",
+      "items": [
+        {
+          "product_code": "PROD-002",
+          "raw_description": "Copper wire 2 mm",
+          "quantity": 800,
+          "rate": 46.4,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "q5",
+      "rfq": "rfq3",
+      "supplier_code": "SUP-005",
+      "vendor_quotation_no": "SEC-4471",
+      "age_days": 9,
+      "validity_offset": 21,
+      "payment_terms": "Net 30",
+      "lead_time_days": 12,
+      "status": "PENDING_REVIEW",
+      "source": "OCR_BOT",
+      "source_confidence": 0.87,
+      "raw_document_url": "/assets/quotations/SEC-4471.pdf",
+      "items": [
+        {
+          "product_code": "PROD-004",
+          "raw_description": "CTRL BRD V2 (uC logic)",
+          "quantity": 200,
+          "rate": 1465.0,
+          "gst_rate": 18,
+          "match_confidence": 0.91
+        }
+      ]
+    },
+    {
+      "key": "q6",
+      "rfq": "rfq3",
+      "supplier_code": "SUP-002",
+      "vendor_quotation_no": "PBS-QT-0452",
+      "age_days": 8,
+      "validity_offset": 20,
+      "payment_terms": "Net 15",
+      "lead_time_days": 9,
+      "status": "REVIEWED",
+      "source": "MANUAL",
+      "reviewed_by": "purchase_officer",
+      "reviewed_age_days": 8,
+      "items": [
+        {
+          "product_code": "PROD-004",
+          "raw_description": "Control Board v2",
+          "quantity": 200,
+          "rate": 1520.0,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "q7",
+      "rfq": "rfq5",
+      "supplier_code": "SUP-005",
+      "vendor_quotation_no": "SEC-4392",
+      "age_days": 43,
+      "validity_offset": -13,
+      "payment_terms": "Net 30",
+      "lead_time_days": 8,
+      "status": "SELECTED",
+      "source": "MANUAL",
+      "reviewed_by": "purchase_officer",
+      "reviewed_age_days": 43,
+      "items": [
+        {
+          "product_code": "PROD-004",
+          "raw_description": "Control Board v2",
+          "quantity": 50,
+          "rate": 1440.0,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "q8",
+      "rfq": null,
+      "supplier_code": "SUP-006",
+      "vendor_quotation_no": "WLO/0925",
+      "age_days": 25,
+      "validity_offset": 5,
+      "payment_terms": "Net 30",
+      "lead_time_days": 6,
+      "status": "SELECTED",
+      "source": "WHATSAPP_BOT",
+      "source_confidence": 0.9,
+      "reviewed_by": "purchase_officer",
+      "reviewed_age_days": 25,
+      "items": [
+        {
+          "product_code": "PROD-007",
+          "raw_description": "Hydraulic oil ISO 46 (20L drum)",
+          "quantity": 300,
+          "rate": 182.0,
+          "gst_rate": 18,
+          "match_confidence": 0.88
+        }
+      ]
+    }
+  ],
+  "purchase_orders": [
+    {
+      "key": "po_weld",
+      "quotation": null,
+      "pr": null,
+      "supplier_code": "SUP-001",
+      "status": "RECEIVED",
+      "age_days": 4,
+      "expected_offset": 1,
+      "payment_terms": "Net 30",
+      "created_by": "purchase_officer",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 4,
+      "items": [
+        {
+          "product_code": "PROD-008",
+          "quantity": 24,
+          "rate": 1450.0,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "po_brg",
+      "quotation": null,
+      "pr": null,
+      "supplier_code": "SUP-002",
+      "status": "CONFIRMED",
+      "age_days": 3,
+      "expected_offset": 7,
+      "payment_terms": "Net 45",
+      "created_by": "purchase_officer",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 3,
+      "items": [
+        {
+          "product_code": "PROD-010",
+          "quantity": 40,
+          "rate": 620.0,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "po1",
+      "quotation": "q1",
+      "pr": "pr1",
+      "supplier_code": "SUP-001",
+      "status": "RECEIVED",
+      "age_days": 44,
+      "expected_offset": -37,
+      "payment_terms": "Net 30",
+      "created_by": "purchase_officer",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 44,
+      "items": [
+        {
+          "product_code": "PROD-001",
+          "quantity": 500,
+          "rate": 78.5,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "po2",
+      "quotation": "q3",
+      "pr": "pr2",
+      "supplier_code": "SUP-004",
+      "status": "PARTIALLY_RECEIVED",
+      "age_days": 30,
+      "expected_offset": -20,
+      "payment_terms": "Net 30",
+      "created_by": "purchase_officer",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 30,
+      "items": [
+        {
+          "product_code": "PROD-002",
+          "quantity": 800,
+          "rate": 41.8,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "po3",
+      "quotation": "q8",
+      "pr": null,
+      "supplier_code": "SUP-006",
+      "status": "PARTIALLY_RECEIVED",
+      "age_days": 24,
+      "expected_offset": -4,
+      "payment_terms": "Net 30",
+      "created_by": "purchase_officer",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 24,
+      "items": [
+        {
+          "product_code": "PROD-007",
+          "quantity": 300,
+          "rate": 182.0,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "po4",
+      "quotation": null,
+      "pr": null,
+      "supplier_code": "SUP-001",
+      "status": "CONFIRMED",
+      "age_days": 18,
+      "expected_offset": -3,
+      "payment_terms": "Net 30",
+      "created_by": "purchase_officer",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 18,
+      "items": [
+        {
+          "product_code": "PROD-001",
+          "quantity": 200,
+          "rate": 91.0,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "po5",
+      "quotation": null,
+      "pr": null,
+      "supplier_code": "SUP-003",
+      "status": "SENT",
+      "age_days": 4,
+      "expected_offset": 6,
+      "payment_terms": "Net 45",
+      "created_by": "purchase_officer",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 4,
+      "items": [
+        {
+          "product_code": "PROD-007",
+          "quantity": 120,
+          "rate": 190.0,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "po6",
+      "quotation": null,
+      "pr": null,
+      "supplier_code": "SUP-001",
+      "status": "DRAFT",
+      "age_days": 1,
+      "expected_offset": 12,
+      "payment_terms": "Net 30",
+      "created_by": "purchase_officer",
+      "items": [
+        {
+          "product_code": "PROD-001",
+          "quantity": 250,
+          "rate": 79.0,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "po7",
+      "quotation": "q7",
+      "pr": "pr8",
+      "supplier_code": "SUP-005",
+      "status": "RECEIVED",
+      "age_days": 40,
+      "expected_offset": -32,
+      "payment_terms": "Net 30",
+      "created_by": "purchase_officer",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 40,
+      "items": [
+        {
+          "product_code": "PROD-004",
+          "quantity": 50,
+          "rate": 1440.0,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "po8",
+      "quotation": null,
+      "pr": null,
+      "supplier_code": "SUP-002",
+      "status": "CANCELLED",
+      "age_days": 28,
+      "expected_offset": -15,
+      "payment_terms": "Net 15",
+      "created_by": "purchase_officer",
+      "approved_by": "purchase_manager",
+      "approved_age_days": 28,
+      "cancelled_by": "purchase_manager",
+      "cancelled_age_days": 27,
+      "cancellation_reason": "Superseded by PO for same material at a better rate",
+      "items": [
+        {
+          "product_code": "PROD-002",
+          "quantity": 100,
+          "rate": 48.0,
+          "gst_rate": 18
+        }
+      ]
+    }
+  ],
+  "goods_receipts": [
+    {
+      "key": "grn_weld",
+      "po": "po_weld",
+      "status": "PENDING_QC",
+      "age_days": 3,
+      "vendor_invoice_ref": "INV-WELD-DEMO-01",
+      "vehicle_number": "MH-12-WF-4091",
+      "received_by": "warehouse_ops",
+      "overall_condition": "Good physical condition; weld photos captured at bay",
+      "items": [
+        {
+          "po_item": 0,
+          "received_quantity": 24,
+          "vendor_batch_number": "BATCH-WSF-2026-01",
+          "manufacturing_age_days": 3
+        }
+      ]
+    },
+    {
+      "key": "grn1",
+      "po": "po1",
+      "status": "CLOSED",
+      "age_days": 38,
+      "vendor_invoice_ref": "AS/INV/4471",
+      "vehicle_number": "MH-12-KL-7741",
+      "received_by": "store_keeper",
+      "overall_condition": "Good; bundles intact, mill tags present",
+      "items": [
+        {
+          "po_item": 0,
+          "received_quantity": 500,
+          "vendor_batch_number": "AS-RD10-2611",
+          "manufacturing_age_days": 45
+        }
+      ]
+    },
+    {
+      "key": "grn2",
+      "po": "po2",
+      "status": "CLOSED",
+      "age_days": 22,
+      "vendor_invoice_ref": "BCC/INV/0912",
+      "vehicle_number": "MH-20-EF-3308",
+      "received_by": "store_keeper",
+      "overall_condition": "Good; first of two deliveries",
+      "items": [
+        {
+          "po_item": 0,
+          "received_quantity": 500,
+          "vendor_batch_number": "BC-CW2-0391",
+          "manufacturing_age_days": 28,
+          "remarks": "Balance 300 MTR to follow"
+        }
+      ]
+    },
+    {
+      "key": "grn3",
+      "po": "po3",
+      "status": "PENDING_QC",
+      "age_days": 2,
+      "vendor_invoice_ref": "WLO/INV/0925-A",
+      "vehicle_number": "MH-31-CQ-5520",
+      "received_by": "store_keeper",
+      "overall_condition": "2 drums with dented rim - check seals",
+      "items": [
+        {
+          "po_item": 0,
+          "received_quantity": 150,
+          "vendor_batch_number": "WL-HF46-118",
+          "manufacturing_age_days": 12,
+          "remarks": "Part delivery"
+        }
+      ]
+    },
+    {
+      "key": "grn4",
+      "po": "po7",
+      "status": "CLOSED",
+      "age_days": 32,
+      "vendor_invoice_ref": "SEC/INV/2203",
+      "vehicle_number": "MH-04-GT-1187",
+      "received_by": "store_keeper",
+      "overall_condition": "ESD bags intact; 10 boards with visible solder defects",
+      "items": [
+        {
+          "po_item": 0,
+          "received_quantity": 50,
+          "vendor_batch_number": "SE-CB2-0705",
+          "manufacturing_age_days": 20
+        }
+      ]
+    }
+  ],
+  "inspections": [
+    {
+      "key": "qc1",
+      "grn": "grn1",
+      "inspector": "qc_inspector",
+      "age_days": 37,
+      "overall_disposition": "ACCEPTED",
+      "items": [
+        {
+          "grn_item": 0,
+          "disposition": "ACCEPT",
+          "accepted_quantity": 500,
+          "rejected_quantity": 0,
+          "putaway_location_code": "PIPE-B",
+          "manufacturer_code": "MFG-003",
+          "parameter_results": [
+            {
+              "parameter": "Diameter",
+              "spec": "10.0 +/- 0.1 mm",
+              "observed": "10.04 mm",
+              "result": "PASS"
+            },
+            {
+              "parameter": "Tensile strength",
+              "spec": ">= 500 MPa",
+              "observed": "540 MPa",
+              "result": "PASS"
+            },
+            {
+              "parameter": "Surface condition",
+              "spec": "No rust / pitting",
+              "observed": "Clean",
+              "result": "PASS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "qc2",
+      "grn": "grn2",
+      "inspector": "qc_inspector",
+      "age_days": 21,
+      "overall_disposition": "ACCEPTED",
+      "items": [
+        {
+          "grn_item": 0,
+          "disposition": "ACCEPT",
+          "accepted_quantity": 500,
+          "rejected_quantity": 0,
+          "putaway_location_code": "WH1-A-01-01",
+          "manufacturer_code": "MFG-002",
+          "parameter_results": [
+            {
+              "parameter": "Conductor diameter",
+              "spec": "2.00 +/- 0.02 mm",
+              "observed": "2.01 mm",
+              "result": "PASS"
+            },
+            {
+              "parameter": "Conductivity",
+              "spec": ">= 100% IACS",
+              "observed": "101%",
+              "result": "PASS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "qc3",
+      "grn": "grn4",
+      "inspector": "qc_inspector",
+      "age_days": 31,
+      "overall_disposition": "ACCEPTED_WITH_DEVIATION",
+      "deviation_approved_by": "quality_manager",
+      "deviation_approved_age_days": 30,
+      "items": [
+        {
+          "grn_item": 0,
+          "disposition": "DEVIATION",
+          "accepted_quantity": 40,
+          "rejected_quantity": 10,
+          "putaway_location_code": "WH1-A-02-01",
+          "manufacturer_code": "MFG-002",
+          "parameter_results": [
+            {
+              "parameter": "Solder joint visual",
+              "spec": "No bridging / cold joints",
+              "observed": "10 of 50 boards with defects",
+              "result": "FAIL"
+            },
+            {
+              "parameter": "Functional power-on test",
+              "spec": "100% pass",
+              "observed": "50 of 50 pass",
+              "result": "PASS"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "invoices": [
+    {
+      "key": "inv1",
+      "supplier_code": "SUP-001",
+      "po": "po1",
+      "grn": "grn1",
+      "vendor_invoice_no": "AS/INV/4471",
+      "age_days": 36,
+      "status": "PAID",
+      "source": "EMAIL_PARSER",
+      "source_confidence": 0.95,
+      "matched_by": "accounts_payable",
+      "matched_age_days": 35,
+      "approved_by": "finance_manager",
+      "approved_age_days": 34,
+      "paid_by": "finance_manager",
+      "paid_age_days": 8,
+      "items": [
+        {
+          "po_item": 0,
+          "description": "MS Rod 10mm HT structural",
+          "quantity": 500,
+          "rate": 78.5,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "inv2",
+      "supplier_code": "SUP-004",
+      "po": "po2",
+      "grn": "grn2",
+      "vendor_invoice_no": "BCC/INV/0912",
+      "age_days": 20,
+      "status": "MISMATCH",
+      "source": "MANUAL",
+      "matched_by": "accounts_payable",
+      "matched_age_days": 19,
+      "items": [
+        {
+          "po_item": 0,
+          "description": "Copper Wire 2mm annealed",
+          "quantity": 500,
+          "rate": 43.5,
+          "gst_rate": 18
+        }
+      ]
+    },
+    {
+      "key": "inv3",
+      "supplier_code": "SUP-005",
+      "po": "po7",
+      "grn": "grn4",
+      "vendor_invoice_no": "SEC/INV/2203",
+      "age_days": 29,
+      "status": "APPROVED_FOR_PAYMENT",
+      "source": "OCR_BOT",
+      "source_confidence": 0.92,
+      "raw_document_url": "/assets/invoices/SEC-INV-2203.pdf",
+      "matched_by": "accounts_payable",
+      "matched_age_days": 28,
+      "approved_by": "finance_manager",
+      "approved_age_days": 27,
+      "items": [
+        {
+          "po_item": 0,
+          "description": "Control Board v2",
+          "quantity": 50,
+          "rate": 1440.0,
+          "gst_rate": 18,
+          "match_confidence": 0.94
+        }
+      ]
+    },
+    {
+      "key": "inv4",
+      "supplier_code": "SUP-001",
+      "po": "po4",
+      "grn": null,
+      "vendor_invoice_no": "AS/INV/4602",
+      "age_days": 2,
+      "status": "PENDING_MATCH",
+      "source": "EMAIL_PARSER",
+      "source_confidence": 0.89,
+      "items": [
+        {
+          "po_item": 0,
+          "description": "MS Rod 10mm HT structural",
+          "quantity": 200,
+          "rate": 91.0,
+          "gst_rate": 18,
+          "match_confidence": 0.9
+        }
+      ]
+    }
+  ]
+}

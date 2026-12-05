@@ -62,5 +62,9 @@ def check_availability(payload: AvailabilityCheckRequest, db: Session = Depends(
 
 
 @router.post("/seed", dependencies=[Depends(require("platform:seed"))])
-def seed_database(clean: bool = Query(False), db: Session = Depends(get_db)):
-    return seed_synthetic_data(db, clean=clean)
+def seed_database(
+    clean: bool = Query(False),
+    demo: bool = Query(False, description="Also add procurement demo data and load the ML artifact pack"),
+    db: Session = Depends(get_db),
+):
+    return seed_synthetic_data(db, clean=clean, include_procurement=demo, load_ml_pack=demo)

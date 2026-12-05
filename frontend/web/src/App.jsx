@@ -32,17 +32,25 @@ import ModelDocs from './pages/ModelDocs';
 
 function AuthenticatedShell() {
   const { user, hasPerm } = useAuth();
-  const { init, loading } = useAppData();
+  const { init, loading, loadForPage, setActivePage } = useAppData();
   const [page, setPage] = useState('dashboard');
   const [navParams, setNavParams] = useState(null);
   const [pwModalOpen, setPwModalOpen] = useState(false);
+  const [ready, setReady] = useState(false);
   const inventoryRef = useRef(null);
 
+  // Shared reference data + the current page, once per logged-in user.
   useEffect(() => {
     if (user && !user.must_change_password) {
-      init();
+      init().then(() => setReady(true));
     }
   }, [user?.user_id, user?.must_change_password, init]);
+
+  // Fetch only the data the open page needs (deduped + 30s freshness window).
+  useEffect(() => {
+    setActivePage(page);
+    if (ready) loadForPage(page);
+  }, [page, ready, loadForPage, setActivePage]);
 
   // If user lacks inventory:read (e.g. a role without dashboard access), land on requisitions or model-docs
   useEffect(() => {

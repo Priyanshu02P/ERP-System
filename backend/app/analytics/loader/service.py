@@ -1042,7 +1042,8 @@ def seed_p3_scenario(db: Session) -> Dict[str, Any]:
       - Confirmed PO -> GRN in PENDING_QC for PROD-008 (welded frame)
       - Additional POs so Procurement insights have live PO rows
     """
-    seed_synthetic_data(db, clean=False)
+    # Base data only: this scenario builds its own suppliers/POs through the real services.
+    seed_synthetic_data(db, clean=False, include_procurement=False)
 
     pcs = db.query(Unit).filter(Unit.code == "PCS").first()
     mfg = db.query(Manufacturer).filter(Manufacturer.code == "MFG-001").first()

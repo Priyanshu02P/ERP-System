@@ -1,8 +1,36 @@
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from './AuthContext';
 
 const AppDataCtx = createContext(null);
+
+// Which datasets each page needs. Only these are fetched when the page opens.
+// Reference data (products, units, warehouses, ...) is loaded once in init().
+const PAGE_DATA = {
+  dashboard: ['inventory', 'logs', 'maintKPIs', 'replenishment'],
+  inventory: ['inventory', 'replenishment'],
+  products: [],
+  logs: [], // Logs page fetches its own filtered data
+  'proc-overview': ['procOverview', 'procInsights'],
+  requisitions: ['prs'],
+  rfqs: ['rfqs', 'suppliers', 'prs'],
+  quotations: ['quotations', 'suppliers', 'rfqs'],
+  'purchase-orders': ['pos', 'suppliers', 'quotations', 'procInsights'],
+  'goods-receipts': ['grns', 'pos', 'suppliers', 'weld'],
+  'quality-inspections': ['qcs', 'grns', 'weld'],
+  'weld-screening': ['weld'],
+  'vendor-invoices': ['invoices', 'pos', 'suppliers'],
+  'price-anomalies': ['procInsights'],
+  suppliers: ['suppliers', 'procInsights'],
+  machines: ['machines'],
+  'maint-alerts': ['maintAlerts', 'machines', 'maintKPIs'],
+  'maint-work-orders': ['workOrders', 'machines'],
+  'model-docs': [],
+  'admin-iam': [],
+};
+
+// Skip re-fetching a dataset if it was loaded this recently (ms).
+const STALE_MS = 30_000;
 
 async function safeGet(path) {
   try {
@@ -231,26 +259,79 @@ export function AppDataProvider({ children }) {
     ]);
   }, [loadSuppliers, loadPRs, loadRFQs, loadQuotations, loadPOs, loadGRNs, loadQCs, loadInvoices, loadProcurementOverview, loadWeldScreenings, loadProcurementInsights]);
 
-  const init = useCallback(async () => {
-    setLoading(true);
-    try {
-      await loadReferenceData();
-      await Promise.all([
-        loadInventory(),
-        loadLogs({ action: '', search: '' }),
-        loadProcurementData(),
-        loadMaintenanceData(),
-        loadReplenishment(),
-      ]);
-      // Refresh /auth/me after first business request so Visitor sandbox banner populates immediately.
-      await refreshMe();
-    } finally {
-      setLoading(false);
-    }
-  }, [loadReferenceData, loadInventory, loadLogs, loadProcurementData, loadMaintenanceData, loadReplenishment, refreshMe]);
+  // dataset key -> loader
+  const loaders = useMemo(() => ({
+    inventory: loadInventory,
+    logs: () => loadLogs({ action: '', search: '' }),
+    maintKPIs: loadMaintKPIs,
+    replenishment: loadReplenishment,
+    procOverview: loadProcurementOverview,
+    procInsights: loadProcurementInsights,
+    prs: loadPRs,
+    rfqs: loadRFQs,
+    quotations: loadQuotations,
+    pos: loadPOs,
+    grns: loadGRNs,
+    qcs: loadQCs,
+    invoices: loadInvoices,
+    suppliers: loadSuppliers,
+    weld: loadWeldScreenings,
+    machines: loadMachines,
+    maintAlerts: loadMaintenanceAlerts,
+    workOrders: loadWorkOrders,
+  }), [loadInventory, loadLogs, loadMaintKPIs, loadReplenishment, loadProcurementOverview,
+       loadProcurementInsights, loadPRs, loadRFQs, loadQuotations, loadPOs, loadGRNs, loadQCs,
+       loadInvoices, loadSuppliers, loadWeldScreenings, loadMachines, loadMaintenanceAlerts,
+       loadWorkOrders]);
+
+  const loadersRef = useRef(loaders);
+  loadersRef.current = loaders;
+  const inflightRef = useRef(new Map()); // key -> Promise (dedupes concurrent calls)
+  const loadedAtRef = useRef(new Map()); // key -> timestamp
+
+  // Load only what a page needs. Concurrent duplicates are merged and fresh data is reused.
+  const loadForPage = useCallback(async (page, force = false) => {
+    const keys = PAGE_DATA[page] || [];
+    await Promise.all(keys.map((key) => {
+      if (inflightRef.current.has(key)) return inflightRef.current.get(key);
+      const at = loadedAtRef.current.get(key);
+      if (!force && at && Date.now() - at < STALE_MS) return Promise.resolve();
+      const p = Promise.resolve(loadersRef.current[key]())
+        .then(() => { loadedAtRef.current.set(key, Date.now()); })
+        .finally(() => { inflightRef.current.delete(key); });
+      inflightRef.current.set(key, p);
+      return p;
+    }));
+  }, []);
+
+  const activePageRef = useRef('dashboard');
+  const setActivePage = useCallback((page) => { activePageRef.current = page; }, []);
+
+  const initInflightRef = useRef(null);
+
+  // Loads shared reference data + the page currently open. Safe to call twice
+  // (React StrictMode, effect re-runs): concurrent calls share one run.
+  const init = useCallback(() => {
+    if (initInflightRef.current) return initInflightRef.current;
+    const run = (async () => {
+      setLoading(true);
+      try {
+        loadedAtRef.current.clear();
+        await loadReferenceData();
+        await loadForPage(activePageRef.current, true);
+        // Refresh /auth/me so the Visitor sandbox banner populates immediately.
+        await refreshMe();
+      } finally {
+        setLoading(false);
+        initInflightRef.current = null;
+      }
+    })();
+    initInflightRef.current = run;
+    return run;
+  }, [loadReferenceData, loadForPage, refreshMe]);
 
   const triggerSeed = useCallback(async (clean) => {
-    const result = await api(`/search/seed?clean=${clean}`, { method: 'POST' });
+    const result = await api(`/search/seed?clean=${clean}&demo=true`, { method: 'POST' });
     await loadReferenceData();
     await Promise.all([loadInventory(), loadLogs()]);
     return result;
@@ -270,7 +351,7 @@ export function AppDataProvider({ children }) {
     loadGRNs, loadQCs, loadInvoices, loadProcurementOverview,
     loadWeldScreenings, loadMachines, loadMaintenanceAlerts, loadWorkOrders, loadMaintKPIs,
     loadReplenishment, loadProcurementInsights, loadMaintenanceData,
-    loadProcurementData, init, triggerSeed,
+    loadProcurementData, loadForPage, setActivePage, init, triggerSeed,
   };
 
   return <AppDataCtx.Provider value={value}>{children}</AppDataCtx.Provider>;

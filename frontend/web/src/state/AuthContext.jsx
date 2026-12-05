@@ -12,7 +12,9 @@ export function AuthProvider({ children }) {
     try {
       const me = await api('/auth/me');
       setCsrfToken(me.csrf_token);
-      setUser(me);
+      // Keep the same object when nothing changed, so consumers don't re-render
+      // (and re-trigger data loads) on every /auth/me refresh.
+      setUser(prev => (JSON.stringify(prev) === JSON.stringify(me) ? prev : me));
       return me;
     } catch (err) {
       setCsrfToken('');
@@ -81,8 +83,13 @@ export function AuthProvider({ children }) {
     return sb;
   }, []);
 
-  const permSet = useMemo(() => new Set(user?.permissions || []), [user]);
-  const roleSet = useMemo(() => new Set(user?.roles || []), [user]);
+  // Key the sets on the *content* of permissions/roles, not on the user object.
+  // Otherwise every setUser() creates a new hasPerm -> new loaders -> new init
+  // -> the "load everything" effect fires again.
+  const permKey = (user?.permissions || []).slice().sort().join('|');
+  const roleKey = (user?.roles || []).slice().sort().join('|');
+  const permSet = useMemo(() => new Set(permKey ? permKey.split('|') : []), [permKey]);
+  const roleSet = useMemo(() => new Set(roleKey ? roleKey.split('|') : []), [roleKey]);
 
   const hasPerm = useCallback((perm) => permSet.has(perm), [permSet]);
   const hasAnyPerm = useCallback((...perms) => perms.some(p => permSet.has(p)), [permSet]);
