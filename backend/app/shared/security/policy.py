@@ -14,9 +14,11 @@ class Role(str, enum.Enum):
     QC_INSPECTOR = "QC_INSPECTOR"
     QC_SUPERVISOR = "QC_SUPERVISOR"
     REQUESTER = "REQUESTER"
+    MAINTENANCE_ENGINEER = "MAINTENANCE_ENGINEER"
+    MAINTENANCE_SUPERVISOR = "MAINTENANCE_SUPERVISOR"
 
 
-# Ordered list of all 60 permissions in the catalog (spec section 5 & 6).
+# Ordered list of all 71 permissions in the catalog (spec P1/P2 + P3 §5.1).
 PERMISSIONS: tuple[str, ...] = (
     # Master data
     "masterdata:read",
@@ -74,6 +76,10 @@ PERMISSIONS: tuple[str, ...] = (
     "qc:read",
     "qc:create",
     "qc:approve_deviation",
+    # Quality AI (Weld Screening)
+    "qcai:read",
+    "qcai:ingest",
+    "qcai:review",
     # Invoices
     "invoice:read",
     "invoice:write",
@@ -81,6 +87,16 @@ PERMISSIONS: tuple[str, ...] = (
     "invoice:match",
     "invoice:approve_payment",
     "invoice:mark_paid",
+    # Maintenance
+    "machine:read",
+    "machine:write",
+    "maint:read",
+    "maint:ack",
+    "maint:wo_write",
+    "maint:dismiss",
+    # Analytics / Insights
+    "insight:read",
+    "insight:ingest",
     # Dashboard
     "dashboard:read",
     # Platform / IAM
@@ -98,6 +114,8 @@ ALL_PERMISSIONS: frozenset[str] = frozenset(PERMISSIONS)
 VISITOR_EXCLUDED_PERMISSIONS: frozenset[str] = frozenset({
     "quotation:ingest",
     "invoice:ingest",
+    "qcai:ingest",
+    "insight:ingest",
     "audit:read",
     "platform:seed",
     "user:manage",
@@ -106,7 +124,7 @@ VISITOR_EXCLUDED_PERMISSIONS: frozenset[str] = frozenset({
     "sandbox:manage",
 })
 
-# Permissions service API keys are never allowed to hold (spec section 7.5).
+# Permissions service API keys are never allowed to hold (spec section 7.5 + P3 §5.3).
 API_KEY_FORBIDDEN_PERMISSIONS: frozenset[str] = frozenset({
     "pr:approve",
     "pr:reject",
@@ -121,8 +139,12 @@ API_KEY_FORBIDDEN_PERMISSIONS: frozenset[str] = frozenset({
     "qc:read",
     "qc:create",
     "qc:approve_deviation",
+    "qcai:review",
     "invoice:approve_payment",
     "invoice:mark_paid",
+    "maint:ack",
+    "maint:wo_write",
+    "maint:dismiss",
     "platform:seed",
     "user:manage",
     "session:manage",
@@ -165,10 +187,12 @@ ROLE_GRANTS: dict[Role, dict[str, GrantLevel]] = {
         "po:cancel": "full",
         "grn:read": "full",
         "qc:read": "full",
+        "qcai:read": "full",
         "invoice:read": "full",
         "invoice:match": "full",
         "invoice:approve_payment": "full",
         "invoice:mark_paid": "full",
+        "insight:read": "full",
         "dashboard:read": "full",
         "audit:read": "full",
     },
@@ -195,9 +219,11 @@ ROLE_GRANTS: dict[Role, dict[str, GrantLevel]] = {
         "grn:read": "full",
         "grn:close": "full",
         "qc:read": "full",
+        "qcai:read": "full",
         "invoice:read": "full",
         "invoice:write": "full",
         "invoice:match": "full",
+        "insight:read": "full",
         "dashboard:read": "full",
     },
     Role.WAREHOUSE: {
@@ -217,6 +243,10 @@ ROLE_GRANTS: dict[Role, dict[str, GrantLevel]] = {
         "grn:read": "full",
         "grn:create": "full",
         "qc:read": "full",
+        "qcai:read": "full",
+        "machine:read": "full",
+        "maint:read": "full",
+        "insight:read": "full",
         "dashboard:read": "full",
     },
     Role.QC_INSPECTOR: {
@@ -228,6 +258,8 @@ ROLE_GRANTS: dict[Role, dict[str, GrantLevel]] = {
         "grn:read": "full",
         "qc:read": "full",
         "qc:create": "full",
+        "qcai:read": "full",
+        "qcai:review": "full",
         "dashboard:read": "full",
     },
     Role.QC_SUPERVISOR: {
@@ -241,6 +273,8 @@ ROLE_GRANTS: dict[Role, dict[str, GrantLevel]] = {
         "qc:read": "full",
         "qc:create": "full",
         "qc:approve_deviation": "full",
+        "qcai:read": "full",
+        "qcai:review": "full",
         "dashboard:read": "full",
     },
     Role.REQUESTER: {
@@ -251,6 +285,32 @@ ROLE_GRANTS: dict[Role, dict[str, GrantLevel]] = {
         "pr:edit": "own",
         "pr:submit": "own",
         "pr:delete": "own",
+    },
+    Role.MAINTENANCE_ENGINEER: {
+        "masterdata:read": "full",
+        "warehouse:read": "full",
+        "inventory:read": "full",
+        "pr:read": "own",
+        "pr:create": "full",
+        "machine:read": "full",
+        "maint:read": "full",
+        "maint:ack": "full",
+        "maint:wo_write": "full",
+        "dashboard:read": "full",
+    },
+    Role.MAINTENANCE_SUPERVISOR: {
+        "masterdata:read": "full",
+        "warehouse:read": "full",
+        "inventory:read": "full",
+        "pr:read": "own",
+        "pr:create": "full",
+        "machine:read": "full",
+        "machine:write": "full",
+        "maint:read": "full",
+        "maint:ack": "full",
+        "maint:wo_write": "full",
+        "maint:dismiss": "full",
+        "dashboard:read": "full",
     },
 }
 

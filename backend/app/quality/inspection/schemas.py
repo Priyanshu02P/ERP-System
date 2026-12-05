@@ -18,6 +18,7 @@ class QualityInspectionItemCreate(BaseModel):
     rejected_quantity: Optional[float] = Field(None, ge=0)
     putaway_location_id: Optional[int] = None
     manufacturer_id: Optional[int] = None
+    screening_id: Optional[int] = None
 
 
 class QualityInspectionItemRead(ORMBase):

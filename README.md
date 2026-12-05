@@ -2,7 +2,7 @@
 
 FastAPI + SQLAlchemy + Pydantic + PostgreSQL backend, organized **by domain first, by layer
 second** — see [`docs/HIGH_LEVEL_ARCHITECTURE.md`](docs/HIGH_LEVEL_ARCHITECTURE.md) §3 for the full
-picture. Each domain (`iam`, `master_data`, `procurement`, `wms`, `quality`, `platform`) owns its own
+picture. Each domain (`iam`, `master_data`, `procurement`, `wms`, `quality`, `maintenance`, `analytics`, `platform`) owns its own
 subdomains, and each subdomain carries the same four layers:
 
 ```
@@ -26,7 +26,7 @@ Cross-cutting kernel code (base classes, enums, exceptions, the transaction logg
   architecture, layering, cross-cutting concerns, deployment view
 - [`docs/API.md`](docs/API.md) — every HTTP endpoint, grouped by domain and subdomain
 - `docs/modules/<domain>/LOW_LEVEL_DESIGN.md` — **module-wise, low-level** docs, one per domain
-  (`iam`, `shared`, `master_data`, `procurement`, `wms`, `quality`, `platform`) — every service class and
+  (`iam`, `shared`, `master_data`, `procurement`, `wms`, `quality`, `maintenance`, `analytics`, `platform`) — every service class and
   function in that domain
 - [`docs/BUSINESS_DECISIONS.md`](docs/BUSINESS_DECISIONS.md) — the reasoning behind every non-obvious
   rule in the code, organized by theme
@@ -83,10 +83,11 @@ Every `/api/v1` endpoint (except `POST /api/v1/auth/login`) requires an authenti
   python -m app.iam.bootstrap create-admin --username admin
   ```
   Or set `BOOTSTRAP_ADMIN_USERNAME` and `BOOTSTRAP_ADMIN_PASSWORD` in Docker Compose (creates the admin once if `iam.users` is empty with `must_change_password=true`).
-- **Roles**: `ADMIN`, `VISITOR`, `PURCHASE_MANAGER`, `PURCHASE_OFFICER`, `WAREHOUSE`, `QC_INSPECTOR`, `QC_SUPERVISOR`, `REQUESTER`.
+- **Roles**: `ADMIN`, `VISITOR`, `PURCHASE_MANAGER`, `PURCHASE_OFFICER`, `WAREHOUSE`, `QC_INSPECTOR`, `QC_SUPERVISOR`, `REQUESTER`, `MAINTENANCE_ENGINEER`, `MAINTENANCE_SUPERVISOR`.
 - **Visitor Sandbox**: A `VISITOR` sees business screens and writes into an isolated PostgreSQL `vis_<hex>` schema (`VISITOR_DATABASE_URL`, role `erp_visitor` via `postgres/init/02-create-visitor-role.sql`) with idle/hard TTLs and never modifies real data.
 - **Automation (n8n)**: Authenticates via scoped `Authorization: Bearer erp_...` API keys issued from the **Users & Security** admin page.
-- **Segregation of Duties (SoD)**: Blocks self-approval/self-inspection/self-payment (`SOD_ENFORCEMENT=strict|warn|off`).
+- **Segregation of Duties (SoD)**: Blocks self-approval/self-inspection/self-payment/self-dismissal (`SOD_ENFORCEMENT=strict|warn|off`).
+- **Model Integration Layer (`ml_artifacts/`)**: Pre-run replay outputs are loaded idempotently via `python -m app.analytics.loader load --pack /data/ml_artifacts` (after `python -m app.analytics.loader seed-scenario`) and surfaced in Weld Screening, Maintenance (Machines/Alerts/Work Orders), Inventory Replenishment, and Procurement Insights. Models advise; humans decide.
 
 ## Frontend
 
@@ -109,12 +110,14 @@ Pages:
 - **Activity logs** — a live view over `iam.audit_log` (and `backend/transaction.log`),
   filterable by action, category (`BUSINESS`/`SECURITY`), and free-text search.
 - **Users & Security** *(Admin)* — manage users, roles, active sessions, scoped API keys, and visitor sandboxes.
+- **Weld Screening** — AI-assisted weld image review queue between GRN and Quality Checks, with normalized bounding-box overlay, spot checks, SoD-8, and QC evidence conflict gating.
+- **Maintenance (Machines, Alerts, Work Orders)** — C-MAPSS replay RUL trajectories, risk tiers, confidence verification, CRITICAL SoD-7 dismissal approval, work orders, and net-of-stock spare-part draft PRs.
 - **Model docs** — user-facing documentation of the analytics models, grouped by
   ERP module (WMS, Procurement, Quality, Maintenance): what each model does, how it
-  was tested, and the statistics available. Content lives in
-  `frontend/web/src/data/modelDocs.js`; every figure comes from
-  `frontend/web/src/data/modelStats.json` (extracted from the model projects' outputs,
-  not typed by hand). None of these models is connected to live ERP data yet.
+  was tested, and the statistics available, with deep links into the integrated ERP panels.
+  Content lives in `frontend/web/src/data/modelDocs.js`; every figure comes from
+  `frontend/web/src/data/modelStats.json`. All surfaced outputs use pre-run replay packs
+  behind `InferenceProvider` (`ML_PROVIDER=replay`).
 
 ## Business & security audit logging
 

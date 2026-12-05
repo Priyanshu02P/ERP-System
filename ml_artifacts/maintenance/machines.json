@@ -1,0 +1,262 @@
+[
+  {
+    "code": "CMP-101",
+    "name": "Air Compressor, Bay 1",
+    "plant": "Plant A \u2014 Compression",
+    "engine_unit": 12,
+    "cycle_unit": "cycles",
+    "initial_cycle": 40,
+    "trajectory_file": "trajectories/CMP-101.csv",
+    "post_service_trajectory_file": "trajectories/post_service.csv",
+    "sensor_labels": {
+      "s_4": "Outlet temperature B",
+      "s_11": "Static pressure HPC",
+      "s_9": "Core speed sensor",
+      "s_15": "Bypass ratio",
+      "s_14": "Corrected core speed",
+      "s_21": "LPT coolant bleed",
+      "s_12": "Fuel flow ratio",
+      "s_7": "Total pressure HPC",
+      "s_3": "HPC outlet temp",
+      "s_2": "LPC outlet temp"
+    },
+    "spare_parts": [
+      {
+        "product_code": "PROD-010",
+        "qty_per_service": 2
+      },
+      {
+        "product_code": "PROD-011",
+        "qty_per_service": 2
+      }
+    ]
+  },
+  {
+    "code": "CMP-102",
+    "name": "Air Compressor, Bay 2",
+    "plant": "Plant A \u2014 Compression",
+    "engine_unit": 19,
+    "cycle_unit": "cycles",
+    "initial_cycle": 50,
+    "trajectory_file": "trajectories/CMP-102.csv",
+    "post_service_trajectory_file": "trajectories/post_service.csv",
+    "sensor_labels": {
+      "s_4": "Outlet temperature B",
+      "s_11": "Static pressure HPC",
+      "s_9": "Core speed sensor",
+      "s_15": "Bypass ratio",
+      "s_14": "Corrected core speed",
+      "s_21": "LPT coolant bleed",
+      "s_12": "Fuel flow ratio",
+      "s_7": "Total pressure HPC",
+      "s_3": "HPC outlet temp",
+      "s_2": "LPC outlet temp"
+    },
+    "spare_parts": [
+      {
+        "product_code": "PROD-010",
+        "qty_per_service": 2
+      },
+      {
+        "product_code": "PROD-012",
+        "qty_per_service": 2
+      }
+    ]
+  },
+  {
+    "code": "GEN-201",
+    "name": "Gas Turbine Generator A",
+    "plant": "Plant B \u2014 Powerhouse",
+    "engine_unit": 31,
+    "cycle_unit": "cycles",
+    "initial_cycle": 115,
+    "trajectory_file": "trajectories/GEN-201.csv",
+    "post_service_trajectory_file": "trajectories/post_service.csv",
+    "sensor_labels": {
+      "s_4": "Outlet temperature B",
+      "s_11": "Static pressure HPC",
+      "s_9": "Core speed sensor",
+      "s_15": "Bypass ratio",
+      "s_14": "Corrected core speed",
+      "s_21": "LPT coolant bleed",
+      "s_12": "Fuel flow ratio",
+      "s_7": "Total pressure HPC",
+      "s_3": "HPC outlet temp",
+      "s_2": "LPC outlet temp"
+    },
+    "spare_parts": [
+      {
+        "product_code": "PROD-010",
+        "qty_per_service": 2
+      },
+      {
+        "product_code": "PROD-011",
+        "qty_per_service": 2
+      }
+    ]
+  },
+  {
+    "code": "GEN-202",
+    "name": "Gas Turbine Generator B",
+    "plant": "Plant B \u2014 Powerhouse",
+    "engine_unit": 44,
+    "cycle_unit": "cycles",
+    "initial_cycle": 120,
+    "trajectory_file": "trajectories/GEN-202.csv",
+    "post_service_trajectory_file": "trajectories/post_service.csv",
+    "sensor_labels": {
+      "s_4": "Outlet temperature B",
+      "s_11": "Static pressure HPC",
+      "s_9": "Core speed sensor",
+      "s_15": "Bypass ratio",
+      "s_14": "Corrected core speed",
+      "s_21": "LPT coolant bleed",
+      "s_12": "Fuel flow ratio",
+      "s_7": "Total pressure HPC",
+      "s_3": "HPC outlet temp",
+      "s_2": "LPC outlet temp"
+    },
+    "spare_parts": [
+      {
+        "product_code": "PROD-010",
+        "qty_per_service": 2
+      },
+      {
+        "product_code": "PROD-012",
+        "qty_per_service": 2
+      }
+    ]
+  },
+  {
+    "code": "TRB-301",
+    "name": "Process Turbine, Line 3",
+    "plant": "Plant C \u2014 Fabrication",
+    "engine_unit": 58,
+    "cycle_unit": "cycles",
+    "initial_cycle": 155,
+    "trajectory_file": "trajectories/TRB-301.csv",
+    "post_service_trajectory_file": "trajectories/post_service.csv",
+    "sensor_labels": {
+      "s_4": "Outlet temperature B",
+      "s_11": "Static pressure HPC",
+      "s_9": "Core speed sensor",
+      "s_15": "Bypass ratio",
+      "s_14": "Corrected core speed",
+      "s_21": "LPT coolant bleed",
+      "s_12": "Fuel flow ratio",
+      "s_7": "Total pressure HPC",
+      "s_3": "HPC outlet temp",
+      "s_2": "LPC outlet temp"
+    },
+    "spare_parts": [
+      {
+        "product_code": "PROD-010",
+        "qty_per_service": 2
+      },
+      {
+        "product_code": "PROD-011",
+        "qty_per_service": 2
+      },
+      {
+        "product_code": "PROD-012",
+        "qty_per_service": 2
+      }
+    ]
+  },
+  {
+    "code": "TRB-302",
+    "name": "Process Turbine, Line 4",
+    "plant": "Plant C \u2014 Fabrication",
+    "engine_unit": 63,
+    "cycle_unit": "cycles",
+    "initial_cycle": 160,
+    "trajectory_file": "trajectories/TRB-302.csv",
+    "post_service_trajectory_file": "trajectories/post_service.csv",
+    "sensor_labels": {
+      "s_4": "Outlet temperature B",
+      "s_11": "Static pressure HPC",
+      "s_9": "Core speed sensor",
+      "s_15": "Bypass ratio",
+      "s_14": "Corrected core speed",
+      "s_21": "LPT coolant bleed",
+      "s_12": "Fuel flow ratio",
+      "s_7": "Total pressure HPC",
+      "s_3": "HPC outlet temp",
+      "s_2": "LPC outlet temp"
+    },
+    "spare_parts": [
+      {
+        "product_code": "PROD-011",
+        "qty_per_service": 2
+      },
+      {
+        "product_code": "PROD-012",
+        "qty_per_service": 2
+      }
+    ]
+  },
+  {
+    "code": "CMP-103",
+    "name": "Air Compressor, Bay 3",
+    "plant": "Plant A \u2014 Compression",
+    "engine_unit": 77,
+    "cycle_unit": "cycles",
+    "initial_cycle": 185,
+    "trajectory_file": "trajectories/CMP-103.csv",
+    "post_service_trajectory_file": "trajectories/post_service.csv",
+    "sensor_labels": {
+      "s_4": "Outlet temperature B",
+      "s_11": "Static pressure HPC",
+      "s_9": "Core speed sensor",
+      "s_15": "Bypass ratio",
+      "s_14": "Corrected core speed",
+      "s_21": "LPT coolant bleed",
+      "s_12": "Fuel flow ratio",
+      "s_7": "Total pressure HPC",
+      "s_3": "HPC outlet temp",
+      "s_2": "LPC outlet temp"
+    },
+    "spare_parts": [
+      {
+        "product_code": "PROD-010",
+        "qty_per_service": 2
+      },
+      {
+        "product_code": "PROD-011",
+        "qty_per_service": 2
+      }
+    ]
+  },
+  {
+    "code": "GEN-203",
+    "name": "Gas Turbine Generator C",
+    "plant": "Plant B \u2014 Powerhouse",
+    "engine_unit": 85,
+    "cycle_unit": "cycles",
+    "initial_cycle": 155,
+    "trajectory_file": "trajectories/GEN-203.csv",
+    "post_service_trajectory_file": "trajectories/post_service.csv",
+    "sensor_labels": {
+      "s_4": "Outlet temperature B",
+      "s_11": "Static pressure HPC",
+      "s_9": "Core speed sensor",
+      "s_15": "Bypass ratio",
+      "s_14": "Corrected core speed",
+      "s_21": "LPT coolant bleed",
+      "s_12": "Fuel flow ratio",
+      "s_7": "Total pressure HPC",
+      "s_3": "HPC outlet temp",
+      "s_2": "LPC outlet temp"
+    },
+    "spare_parts": [
+      {
+        "product_code": "PROD-010",
+        "qty_per_service": 2
+      },
+      {
+        "product_code": "PROD-012",
+        "qty_per_service": 2
+      }
+    ]
+  }
+]

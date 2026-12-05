@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAppData } from '../state/AppDataContext';
 import { useToast } from '../state/ToastContext';
 import { useOverlay } from '../state/OverlayContext';
@@ -6,6 +6,7 @@ import { api } from '../api';
 import { byId, fmtDate, fmtNum, money, itemsTotal, todayISO } from '../utils/format';
 import { productOptions, productLabel } from '../utils/options';
 import { PBadge } from '../components/Badges';
+import { DemoDataRibbon } from '../components/ModelInsightsUI';
 import { DetailMeta } from '../components/DetailModal';
 import Modal from '../components/Modal';
 import LineItemsBuilder, { blankRow, collectRows } from '../components/LineItemsBuilder';
@@ -18,7 +19,7 @@ const LINE_FIELDS = [
 ];
 
 export default function PurchaseOrders({ onNavigate, navParams }) {
-  const { purchaseOrders, suppliers, quotations, products, units, loadPOs, loadQuotations } = useAppData();
+  const { purchaseOrders, suppliers, quotations, products, units, poRisks, loadPOs, loadQuotations } = useAppData();
   const toast = useToast();
   const { openActionModal, closeActionModal, openDetailModal, closeDetailModal } = useOverlay();
 
@@ -26,6 +27,12 @@ export default function PurchaseOrders({ onNavigate, navParams }) {
   const [fStatus, setFStatus] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [prefillQuotationId, setPrefillQuotationId] = useState(null);
+
+  const poRiskByPoId = useMemo(() => {
+    const m = {};
+    (poRisks || []).forEach((r) => { m[r.po_id] = r; });
+    return m;
+  }, [poRisks]);
 
   useEffect(() => {
     if (navParams?.quotationId) { setPrefillQuotationId(navParams.quotationId); setCreateOpen(true); }
@@ -67,6 +74,7 @@ export default function PurchaseOrders({ onNavigate, navParams }) {
     if (p.status === 'SENT') { actions.push(<button key="confirm" className="btn btn-primary btn-sm" onClick={() => confirmPO(p.id)}>Confirm</button>); actions.push(<button key="cancel" className="btn btn-danger btn-sm" onClick={() => cancelPO(p.id)}>Cancel</button>); }
     if (['CONFIRMED', 'PARTIALLY_RECEIVED'].includes(p.status)) actions.push(<button key="grn" className="btn btn-secondary btn-sm" onClick={() => { closeDetailModal(); onNavigate('goods-receipts', { poId: p.id }); }}>Log goods receipt</button>);
     const note = p.status === 'CANCELLED' && p.cancellation_reason ? <div className="detail-note"><strong>Cancelled</strong> by {p.cancelled_by}: {p.cancellation_reason}</div> : null;
+    const risk = poRiskByPoId[p.id];
     openDetailModal({
       title: `PO ${p.po_number}`,
       body: (
@@ -77,6 +85,23 @@ export default function PurchaseOrders({ onNavigate, navParams }) {
             ['Subtotal', money(p.subtotal)], ['GST', money(p.gst_amount)], ['Total', money(p.total_amount)], ['Status', <PBadge status={p.status} key="s" />],
           ]} />
           {note}
+          {risk && (
+            <div className="p3-po-risk-box">
+              <DemoDataRibbon
+                isSimulated={risk.is_simulated}
+                modelStatus="pending"
+                text="Advisory risk signals (built · not yet run); never blocks Send."
+                modelId="proc-leadtime"
+                onOpenDocs={(page, params) => { closeDetailModal(); onNavigate(page, params); }}
+              />
+              <div className="p3-stats-inline">
+                <div><span className="stat-label">Lead time (Exp / P50 / P90)</span><strong className="mono">{risk.expected_lead_days}d / {risk.p50_lead_days}d / {risk.p90_lead_days}d</strong></div>
+                <div><span className="stat-label">P(late)</span><strong className="mono">{(risk.p_late * 100).toFixed(0)}%</strong></div>
+                <div><span className="stat-label">Expected defect</span><strong className="mono">{(risk.expected_defect_rate * 100).toFixed(1)}% ({risk.expected_defect_units} u)</strong></div>
+                <div><span className="stat-label">P(breach)</span><strong className="mono">{(risk.p_breach * 100).toFixed(0)}%</strong><div className="hint-text">{risk.compliance_label_note}</div></div>
+              </div>
+            </div>
+          )}
           <div className="detail-section-label">Line items</div>{itemsHtml}
         </>
       ),
@@ -107,20 +132,26 @@ export default function PurchaseOrders({ onNavigate, navParams }) {
       </div>
       <div className="table-container">
         <table>
-          <thead><tr><th>PO number</th><th>Supplier</th><th>Order date</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>PO number</th><th>Supplier</th><th>Order date</th><th>Total</th><th>Breach risk</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={6}><div className="empty-state"><div className="empty-icon">⎘</div><p>No purchase orders match your filters.</p></div></td></tr>
-            ) : rows.map(p => (
+              <tr><td colSpan={7}><div className="empty-state"><div className="empty-icon">⎘</div><p>No purchase orders match your filters.</p></div></td></tr>
+            ) : rows.map(p => {
+              const risk = poRiskByPoId[p.id];
+              return (
               <tr key={p.id}>
                 <td className="mono">{p.po_number}</td>
                 <td>{suppliers.find(s => s.id === p.supplier_id)?.name || '#' + p.supplier_id}</td>
                 <td className="mono">{fmtDate(p.order_date)}</td>
                 <td className="mono">{money(p.total_amount)}</td>
+                <td className="mono">
+                  {risk ? <span className={`pbadge pbadge-${risk.p_breach >= 0.3 ? 'bad' : risk.p_breach >= 0.15 ? 'progress' : 'good'}`}>{(risk.p_breach * 100).toFixed(0)}% sim</span> : '—'}
+                </td>
                 <td><PBadge status={p.status} /></td>
                 <td><div className="cell-actions"><button className="btn btn-ghost btn-sm" onClick={() => openDetail(p)}>View</button></div></td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

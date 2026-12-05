@@ -1,0 +1,8 @@
+sku_code,order_up_to,safety_stock,recommended_order_qty,as_of,reliability_grade,grade_reason,currency,order_value_pln
+SKU_001,220,45,220,2026-01,A,,PLN,9350.0
+SKU_002,140,30,140,2026-01,A,,PLN,5950.0
+SKU_003,65,18,65,2026-01,B,recent level shift >25%,PLN,2762.5
+SKU_004,42,14,42,2026-01,C,frequent demand spikes,PLN,1785.0
+SKU_005,95,22,95,2026-01,A,,PLN,4037.5
+SKU_006,28,10,28,2026-01,B,low forecastability (1m WAPE>40%),PLN,1190.0
+SKU_007,160,35,160,2026-01,A,,PLN,6800.0

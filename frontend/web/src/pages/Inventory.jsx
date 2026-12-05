@@ -1,10 +1,12 @@
-import { forwardRef, useImperativeHandle, useMemo, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { useAppData } from '../state/AppDataContext';
+import { useAuth } from '../state/AuthContext';
 import { useToast } from '../state/ToastContext';
 import { api } from '../api';
 import { byId, fmtDate, fmtNum, todayISO, STATUS_LABEL } from '../utils/format';
 import { StatusBadge, TypeBadge } from '../components/Badges';
 import Modal from '../components/Modal';
+import Replenishment from './Replenishment';
 
 const STATUS_OPTIONS = [
   ['OK', 'OK — Good'], ['HLD', 'HLD — On hold'], ['DMG', 'DMG — Damaged'],
@@ -33,9 +35,16 @@ function inventorySearchable(inv, product, manufacturer, location) {
   ].filter(Boolean).join(' ').toLowerCase();
 }
 
-const Inventory = forwardRef(function Inventory(_, ref) {
+const Inventory = forwardRef(function Inventory({ onNavigate, navParams }, ref) {
   const { products, manufacturers, locations, warehouses, units, inventory, loadInventory, loadLogs } = useAppData();
+  const { hasPerm } = useAuth();
   const toast = useToast();
+
+  const canInsights = hasPerm('insight:read');
+  const [invTab, setInvTab] = useState(navParams?.tab === 'replenishment' && canInsights ? 'replenishment' : 'stock');
+  useEffect(() => {
+    if (navParams?.tab === 'replenishment' && canInsights) setInvTab('replenishment');
+  }, [navParams, canInsights]);
 
   const [search, setSearch] = useState('');
   const [fStatus, setFStatus] = useState('');
@@ -88,6 +97,21 @@ const Inventory = forwardRef(function Inventory(_, ref) {
         </div>
       </div>
 
+      {canInsights && (
+        <div className="tabs-row">
+          <button type="button" className={`tab-btn${invTab === 'stock' ? ' active' : ''}`} onClick={() => setInvTab('stock')}>
+            Stock records
+          </button>
+          <button type="button" className={`tab-btn${invTab === 'replenishment' ? ' active' : ''}`} onClick={() => setInvTab('replenishment')}>
+            Forecast &amp; Replenishment
+          </button>
+        </div>
+      )}
+
+      {invTab === 'replenishment' && canInsights ? (
+        <Replenishment onNavigate={onNavigate} />
+      ) : (
+        <>
       <div className="toolbar">
         <div className="search-wrap">
           <span className="search-icon">⌕</span>
@@ -231,6 +255,8 @@ const Inventory = forwardRef(function Inventory(_, ref) {
           toast={toast}
           refresh={refreshAfterAction}
         />
+      )}
+        </>
       )}
     </section>
   );

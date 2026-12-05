@@ -14,15 +14,21 @@
 
 ## 1. What this system is
 
-An ERP backend for a small manufacturing business, covering two connected domains:
+An ERP backend for a small manufacturing business, covering four connected domains:
 
 1. **Inventory & Warehousing** — products, physical storage hierarchy (Warehouse → Rack → Shelf →
    Bin → Location), and stock records (batch/quantity/status at a location).
 2. **Procurement** — the full buy-side lifecycle from an internal requisition through to paying the
    vendor: Purchase Requisition → RFQ → Vendor Quotation → Purchase Order → Goods Receipt (GRN) →
    Quality Inspection (QC) → Vendor Invoice (3-way match) → payment.
+3. **Maintenance** — equipment master (`Machine`), per-cycle RUL/failure-probability health snapshots,
+   threshold-triggered deduplicated alerts (`MaintenanceAlert`), and work orders (`MaintenanceWorkOrder`)
+   wired into Procurement for net-of-stock spare-part draft PRs.
+4. **Analytics (Model Integration Layer)** — `MlModel`/`MlModelRun` registry, pre-run pack loader,
+   `InferenceProvider` protocol seam (`ReplayProvider`/`LiveProvider`), and read-only WMS/Procurement
+   insight surfaces.
 
-The two domains meet at exactly one point by design: **QC acceptance calls the same
+The buy-side and warehouse domains meet at exactly one point by design: **QC acceptance calls the same
 `InventoryService.create_inventory()` that manual stock entry uses.** Procurement is a *source* of
 stock, not a parallel system that happens to also track inventory. See §5.
 
@@ -55,7 +61,9 @@ app/
 ├── procurement/           supplier, requisition, rfq, vendor_quotation, purchase_order,
 │                          vendor_invoice, dashboard
 ├── wms/                   warehouse_structure, inventory, goods_receipt
-├── quality/               inspection
+├── quality/               inspection, weld_screening
+├── maintenance/           machine, health, alert, work_order
+├── analytics/             model_registry, loader, insights, provider
 └── platform/              search, logs, seed
 ```
 
@@ -144,8 +152,8 @@ Services and security dependencies raise typed exceptions (`app/shared/exception
 ### 4.7 Authentication, RBAC, Segregation of Duties & Visitor Sandbox
 
 - **Deny-by-default routes:** Every `/api/v1` route must declare `require(...)`, `authenticated_only`, or `public_route`, verified on startup by `verify_route_security(app)`. Swagger (`/docs`, `/openapi.json`) is disabled unless `ENV=dev`.
-- **Principals & RBAC:** Human users authenticate via `POST /api/v1/auth/login` (`argon2id` + HttpOnly `SameSite=Lax` cookie + memory-held `X-CSRF-Token` on unsafe methods); automation services authenticate via `Authorization: Bearer erp_...` API keys. Permissions are evaluated per request from `app/shared/security/policy.py` (8 roles, 60 permissions; `REQUESTER` has `own` scope on PRs).
-- **Server-derived identity & SoD:** `*_by` / `inspector` fields and soft `*_user_id` columns are derived from the authenticated `Principal` (`app/shared/security/identity.py`); mismatched client-supplied values are ignored and logged as `IDENTITY_OVERRIDE_IGNORED`. SoD-1..6 block self-approval/self-inspection/self-payment (`SOD_ENFORCEMENT=strict|warn|off`, bypassed inside Visitor sandboxes).
+- **Principals & RBAC:** Human users authenticate via `POST /api/v1/auth/login` (`argon2id` + HttpOnly `SameSite=Lax` cookie + memory-held `X-CSRF-Token` on unsafe methods); automation services authenticate via `Authorization: Bearer erp_...` API keys. Permissions are evaluated per request from `app/shared/security/policy.py` (10 roles, 71 permissions; `REQUESTER`, `MAINTENANCE_ENGINEER`, and `MAINTENANCE_SUPERVISOR` have `own` scope on PRs).
+- **Server-derived identity & SoD:** `*_by` / `inspector` fields and soft `*_user_id` columns are derived from the authenticated `Principal` (`app/shared/security/identity.py`); mismatched client-supplied values are ignored and logged as `IDENTITY_OVERRIDE_IGNORED`. SoD-1..9 block self-approval/self-inspection/self-payment/self-dismissal (`SOD_ENFORCEMENT=strict|warn|off`, bypassed inside Visitor sandboxes).
 - **Visitor Sandbox:** `VISITOR` is an exclusive role (`account_expires_at` required, default 7d, max 30d) missing 8 admin/ingest/audit permissions. On first business action, `SandboxService` creates a `vis_<16 hex>` PostgreSQL schema (`snapshot` via `REPEATABLE READ` or `demo` seed), resyncs sequences, grants privileges to low-privilege role `erp_visitor`, and routes `get_db()` via `VISITOR_DATABASE_URL` with `SET LOCAL search_path TO "<vis_schema>", public`. Idle TTL (60m) and hard cap (8h) are enforced by lazy/startup sweeps and `POST /api/v1/admin/sandboxes/sweep`.
 
 ### 4.3 The review-queue pattern (human vs. automated input)
@@ -304,7 +312,9 @@ function inside it.
 | `master_data` | `unit`, `manufacturer`, `product` | [modules/master_data/LOW_LEVEL_DESIGN.md](./modules/master_data/LOW_LEVEL_DESIGN.md) |
 | `procurement` | `supplier`, `requisition`, `rfq`, `vendor_quotation`, `purchase_order`, `vendor_invoice`, `dashboard` | [modules/procurement/LOW_LEVEL_DESIGN.md](./modules/procurement/LOW_LEVEL_DESIGN.md) |
 | `wms` | `warehouse_structure` (warehouse/rack/shelf/bin/location), `inventory`, `goods_receipt` | [modules/wms/LOW_LEVEL_DESIGN.md](./modules/wms/LOW_LEVEL_DESIGN.md) |
-| `quality` | `inspection` | [modules/quality/LOW_LEVEL_DESIGN.md](./modules/quality/LOW_LEVEL_DESIGN.md) |
+| `quality` | `inspection`, `weld_screening` | [modules/quality/LOW_LEVEL_DESIGN.md](./modules/quality/LOW_LEVEL_DESIGN.md) |
+| `maintenance` | `machine`, `health`, `alert`, `work_order` | [modules/maintenance/LOW_LEVEL_DESIGN.md](./modules/maintenance/LOW_LEVEL_DESIGN.md) |
+| `analytics` | `model_registry`, `loader`, `insights`, `provider` | [modules/analytics/LOW_LEVEL_DESIGN.md](./modules/analytics/LOW_LEVEL_DESIGN.md) |
 | `platform` | `search`, `logs`, `seed` | [modules/platform/LOW_LEVEL_DESIGN.md](./modules/platform/LOW_LEVEL_DESIGN.md) |
 | `shared` *(kernel, not a business domain)* | `enums`, `mixins`, `schemas_common`, `base_repository`, `base_service`, `exceptions`, `fuzzy_match`, `transaction_logger`, `error_handlers`, `security/` | [modules/shared/LOW_LEVEL_DESIGN.md](./modules/shared/LOW_LEVEL_DESIGN.md) |
 | `db` *(infra, not a business domain)* | `connection.py` (primary & visitor engines, principal-aware `get_db`, `get_iam_db`, `Base`), `model_registry.py` | — |

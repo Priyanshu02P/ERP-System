@@ -36,6 +36,17 @@ export function AppDataProvider({ children }) {
   const [procKPIs, setProcKPIs] = useState(null);
   const [reorderSuggestions, setReorderSuggestions] = useState([]);
 
+  const [weldScreenings, setWeldScreenings] = useState([]);
+  const [machines, setMachines] = useState([]);
+  const [maintenanceAlerts, setMaintenanceAlerts] = useState([]);
+  const [workOrders, setWorkOrders] = useState([]);
+  const [maintKPIs, setMaintKPIs] = useState(null);
+  const [replenishment, setReplenishment] = useState(null);
+  const [poRisks, setPoRisks] = useState([]);
+  const [supplierRisks, setSupplierRisks] = useState([]);
+  const [spendForecast, setSpendForecast] = useState([]);
+  const [priceAnomalies, setPriceAnomalies] = useState([]);
+
   const [loading, setLoading] = useState(false);
 
   const logFilterRef = useRef({ action: '', search: '', category: '', includeSandbox: false });
@@ -144,6 +155,66 @@ export function AppDataProvider({ children }) {
     if (suggestions) setReorderSuggestions(suggestions);
   }, [hasPerm]);
 
+  const loadWeldScreenings = useCallback(async () => {
+    if (!hasPerm('qcai:read')) return [];
+    const rows = await safeGet('/weld-screenings?limit=200');
+    if (rows) setWeldScreenings(rows);
+    return rows || [];
+  }, [hasPerm]);
+
+  const loadMachines = useCallback(async () => {
+    if (!hasPerm('machine:read')) return [];
+    const rows = await safeGet('/machines');
+    if (rows) setMachines(rows);
+    return rows || [];
+  }, [hasPerm]);
+
+  const loadMaintenanceAlerts = useCallback(async () => {
+    if (!hasPerm('maint:read')) return [];
+    const rows = await safeGet('/maintenance-alerts?limit=200');
+    if (rows) setMaintenanceAlerts(rows);
+    return rows || [];
+  }, [hasPerm]);
+
+  const loadWorkOrders = useCallback(async () => {
+    if (!hasPerm('maint:read')) return [];
+    const rows = await safeGet('/maintenance-work-orders?limit=200');
+    if (rows) setWorkOrders(rows);
+    return rows || [];
+  }, [hasPerm]);
+
+  const loadMaintKPIs = useCallback(async () => {
+    if (!hasPerm('dashboard:read')) return null;
+    const k = await safeGet('/maintenance/kpis');
+    if (k) setMaintKPIs(k);
+    return k;
+  }, [hasPerm]);
+
+  const loadReplenishment = useCallback(async () => {
+    if (!hasPerm('insight:read')) return null;
+    const r = await safeGet('/insights/replenishment');
+    if (r) setReplenishment(r);
+    return r;
+  }, [hasPerm]);
+
+  const loadProcurementInsights = useCallback(async () => {
+    if (!hasPerm('insight:read') || !hasPerm('po:read')) return;
+    const [prisks, srisks, sp, pa] = await Promise.all([
+      safeGet('/insights/po-risks'),
+      safeGet('/insights/suppliers/risk'),
+      safeGet('/insights/spend-forecast'),
+      safeGet('/insights/price-anomalies'),
+    ]);
+    if (prisks) setPoRisks(prisks);
+    if (srisks) setSupplierRisks(srisks);
+    if (sp) setSpendForecast(sp);
+    if (pa) setPriceAnomalies(pa);
+  }, [hasPerm]);
+
+  const loadMaintenanceData = useCallback(async () => {
+    await Promise.all([loadMachines(), loadMaintenanceAlerts(), loadWorkOrders(), loadMaintKPIs()]);
+  }, [loadMachines, loadMaintenanceAlerts, loadWorkOrders, loadMaintKPIs]);
+
   const loadProcurementData = useCallback(async () => {
     await Promise.all([
       loadSuppliers(),
@@ -155,20 +226,28 @@ export function AppDataProvider({ children }) {
       loadQCs(),
       loadInvoices(),
       loadProcurementOverview(),
+      loadWeldScreenings(),
+      loadProcurementInsights(),
     ]);
-  }, [loadSuppliers, loadPRs, loadRFQs, loadQuotations, loadPOs, loadGRNs, loadQCs, loadInvoices, loadProcurementOverview]);
+  }, [loadSuppliers, loadPRs, loadRFQs, loadQuotations, loadPOs, loadGRNs, loadQCs, loadInvoices, loadProcurementOverview, loadWeldScreenings, loadProcurementInsights]);
 
   const init = useCallback(async () => {
     setLoading(true);
     try {
       await loadReferenceData();
-      await Promise.all([loadInventory(), loadLogs({ action: '', search: '' }), loadProcurementData()]);
+      await Promise.all([
+        loadInventory(),
+        loadLogs({ action: '', search: '' }),
+        loadProcurementData(),
+        loadMaintenanceData(),
+        loadReplenishment(),
+      ]);
       // Refresh /auth/me after first business request so Visitor sandbox banner populates immediately.
       await refreshMe();
     } finally {
       setLoading(false);
     }
-  }, [loadReferenceData, loadInventory, loadLogs, loadProcurementData, refreshMe]);
+  }, [loadReferenceData, loadInventory, loadLogs, loadProcurementData, loadMaintenanceData, loadReplenishment, refreshMe]);
 
   const triggerSeed = useCallback(async (clean) => {
     const result = await api(`/search/seed?clean=${clean}`, { method: 'POST' });
@@ -183,10 +262,14 @@ export function AppDataProvider({ children }) {
     suppliers, purchaseRequisitions, rfqs, quotations,
     purchaseOrders, goodsReceipts, qualityInspections, vendorInvoices,
     procKPIs, reorderSuggestions,
+    weldScreenings, machines, maintenanceAlerts, workOrders, maintKPIs,
+    replenishment, poRisks, supplierRisks, spendForecast, priceAnomalies,
     loading,
     loadReferenceData, loadInventory, loadLogs,
     loadSuppliers, loadPRs, loadRFQs, loadQuotations, loadPOs,
     loadGRNs, loadQCs, loadInvoices, loadProcurementOverview,
+    loadWeldScreenings, loadMachines, loadMaintenanceAlerts, loadWorkOrders, loadMaintKPIs,
+    loadReplenishment, loadProcurementInsights, loadMaintenanceData,
     loadProcurementData, init, triggerSeed,
   };
 

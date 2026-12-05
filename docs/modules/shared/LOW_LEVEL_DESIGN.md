@@ -13,7 +13,7 @@ classes, cross-cutting utilities, and the vocabulary of errors every service spe
 
 | File | Purpose |
 |---|---|
-| `enums.py` | Every `str, enum.Enum` shared across domains (`ProductType`, `InventoryStatus`, `POStatus`, `PRStatus`, `RFQStatus`, `QuotationStatus`, `InvoiceStatus`, `GRNStatus`, `QCDisposition`, `SupplierCategory`, `LocationCategory`, `SourceChannel`, ...) |
+| `enums.py` | Every `str, enum.Enum` shared across domains (`ProductType`, `InventoryStatus`, `POStatus`, `PRStatus`, `RFQStatus`, `QuotationStatus`, `InvoiceStatus`, `GRNStatus`, `QCDisposition`, `QCItemDisposition`, `SupplierCategory`, `LocationCategory`, `SourceChannel`, plus Spec P3 enums `PredictionSource`, `WeldVerdict`, `WeldScreeningStatus`, `WeldHumanVerdict`, `HealthTier`, `ConfidenceTier`, `MaintAlertStatus`, `WorkOrderStatus`, `ReliabilityGrade`, `RiskBand`, `AnomalyDisposition`, ...) |
 | `mixins.py` | `IDMixin`, `TimestampMixin`, `ActiveMixin` — give every model `id`/`created_at`/`updated_at`/`is_active` for free |
 | `schemas_common.py` | Shared Pydantic base classes (e.g. `ORMBase`) reused by every domain's `schemas.py` |
 | `base_repository.py` | `BaseRepository[ModelType]` |
@@ -22,7 +22,7 @@ classes, cross-cutting utilities, and the vocabulary of errors every service spe
 | `fuzzy_match.py` | Stdlib-only fuzzy text matcher used by the review-queue pattern |
 | `transaction_logger.py` | Audit-trail writer (`log_transaction`, `log_security_event`) and reader (`read_audit_logs`, `read_transactions`) backed by `iam.audit_log` + `backend/transaction.log` |
 | `error_handlers.py` | Maps all typed exceptions above to HTTP responses (with additive `code`), registered once in `app/main.py` |
-| `security/` | `policy.py` (8 roles, 60 permissions, `Principal`, `ContextVar`), `passwords.py` (`argon2id`), `rate_limit.py`, `dependencies.py` (`get_principal`, `require`, `verify_route_security`), `identity.py` (`resolve_actor_identity`, `enforce_sod`) |
+| `security/` | `policy.py` (10 roles, 71 permissions, `Principal`, `ContextVar`), `passwords.py` (`argon2id`), `rate_limit.py`, `dependencies.py` (`get_principal`, `require`, `verify_route_security`), `identity.py` (`resolve_actor_identity`, `enforce_sod`) |
 
 ## `BaseService[ModelType]` (`base_service.py`)
 

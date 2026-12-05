@@ -203,3 +203,102 @@ class InvoiceStatus(str, enum.Enum):
     APPROVED_FOR_PAYMENT = "APPROVED_FOR_PAYMENT"
     PAID = "PAID"
     DISPUTED = "DISPUTED"
+
+
+# ---------------------------------------------------------------------- #
+# Model Integration Layer (Spec P3)
+# ---------------------------------------------------------------------- #
+
+
+class PredictionSource(str, enum.Enum):
+    """Whether a prediction row came from pre-run replay files or live inference."""
+
+    REPLAY = "REPLAY"
+    LIVE = "LIVE"
+
+
+class MlModule(str, enum.Enum):
+    WMS = "wms"
+    PROCUREMENT = "procurement"
+    QUALITY = "quality"
+    MAINTENANCE = "maintenance"
+
+
+class MlDocStatus(str, enum.Enum):
+    RESULTS = "results"
+    PARTIAL = "partial"
+    PENDING = "pending"
+
+
+class MlRunStatus(str, enum.Enum):
+    ACTIVE = "ACTIVE"
+    SUPERSEDED = "SUPERSEDED"
+
+
+class WeldVerdict(str, enum.Enum):
+    PASS = "PASS"
+    REJECT = "REJECT"
+    REVIEW = "REVIEW"
+
+
+class WeldScreeningStatus(str, enum.Enum):
+    PENDING_REVIEW = "PENDING_REVIEW"
+    IN_REVIEW = "IN_REVIEW"
+    REVIEWED = "REVIEWED"
+
+
+class WeldHumanVerdict(str, enum.Enum):
+    OK = "OK"
+    NOT_OK = "NOT_OK"
+
+
+class MachineStatus(str, enum.Enum):
+    ACTIVE = "ACTIVE"
+    MAINTENANCE = "MAINTENANCE"
+    RETIRED = "RETIRED"
+
+
+class HealthTier(str, enum.Enum):
+    LOW = "LOW"
+    MODERATE = "MODERATE"
+    HIGH = "HIGH"
+    CRITICAL = "CRITICAL"
+
+
+class ConfidenceTier(str, enum.Enum):
+    HIGH = "HIGH"
+    MEDIUM = "MEDIUM"
+    LOW = "LOW"
+
+
+class MaintAlertStatus(str, enum.Enum):
+    OPEN = "OPEN"
+    ACKNOWLEDGED = "ACKNOWLEDGED"
+    WO_CREATED = "WO_CREATED"
+    RESOLVED = "RESOLVED"
+    DISMISSAL_PROPOSED = "DISMISSAL_PROPOSED"
+    DISMISSED = "DISMISSED"
+
+
+class WorkOrderStatus(str, enum.Enum):
+    PLANNED = "PLANNED"
+    IN_PROGRESS = "IN_PROGRESS"
+    COMPLETED = "COMPLETED"
+
+
+class ReliabilityGrade(str, enum.Enum):
+    A = "A"
+    B = "B"
+    C = "C"
+
+
+class RiskBand(str, enum.Enum):
+    GREEN = "GREEN"
+    AMBER = "AMBER"
+    RED = "RED"
+
+
+class AnomalyDisposition(str, enum.Enum):
+    PENDING = "PENDING"
+    CONFIRMED = "CONFIRMED"
+    FALSE_POSITIVE = "FALSE_POSITIVE"

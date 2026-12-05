@@ -39,6 +39,13 @@ export const PROC_SEMANTIC = {
   PENDING_QC: 'progress', QC_IN_PROGRESS: 'info',
   ACCEPTED: 'good', ACCEPTED_WITH_DEVIATION: 'progress', PARTIAL: 'info',
   PENDING_MATCH: 'progress', MATCHED: 'info', MISMATCH: 'bad', APPROVED_FOR_PAYMENT: 'good', PAID: 'good', DISPUTED: 'bad',
+  IN_REVIEW: 'info', PASS: 'good', REJECT: 'bad', REVIEW: 'progress', OK: 'good', NOT_OK: 'bad',
+  LOW: 'good', MODERATE: 'info', HIGH: 'progress', CRITICAL: 'bad',
+  OPEN: 'bad', ACKNOWLEDGED: 'progress', WO_CREATED: 'info', RESOLVED: 'good', DISMISSAL_PROPOSED: 'progress', DISMISSED: 'neutral',
+  PLANNED: 'neutral', IN_PROGRESS: 'info', COMPLETED: 'good',
+  ACTIVE: 'good', MAINTENANCE: 'progress', RETIRED: 'neutral',
+  GREEN: 'good', AMBER: 'progress', RED: 'bad',
+  PENDING: 'progress', FALSE_POSITIVE: 'neutral',
 };
 
 export function itemsTotal(items) {

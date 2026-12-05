@@ -1,0 +1,20 @@
+{
+  "selected": "P2_filt",
+  "policy": {
+    "P2_filt": {
+      "t_pass": 0.25,
+      "t_reject": 0.8,
+      "t_any": 0.35
+    }
+  },
+  "cfg": {
+    "FN_TARGET": 0.02,
+    "REJECT_PREC_TARGET": 0.9,
+    "ECE_TOL": 0.05
+  },
+  "class_names": [
+    "Bad Weld",
+    "Good Weld",
+    "Defect"
+  ]
+}

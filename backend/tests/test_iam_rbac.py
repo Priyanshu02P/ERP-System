@@ -92,9 +92,11 @@ def _seed_master_refs(db):
 
 def test_route_security_guard_and_doc_matrix_sync():
     verify_route_security(app)
-    assert len(PERMISSIONS) == 60
-    assert len(ALL_PERMISSIONS) == 60
-    assert len(VISITOR_EXCLUDED_PERMISSIONS) == 8
+    assert len(Role) == 10
+    assert len(PERMISSIONS) == 71
+    assert len(ALL_PERMISSIONS) == 71
+    assert len(VISITOR_EXCLUDED_PERMISSIONS) == 10
+    assert {"qcai:ingest", "insight:ingest"}.issubset(VISITOR_EXCLUDED_PERMISSIONS)
     assert set(ROLE_GRANTS[Role.VISITOR].keys()) == ALL_PERMISSIONS - VISITOR_EXCLUDED_PERMISSIONS
     assert check_rbac_docs(["--check"]) == 0
 
@@ -462,6 +464,9 @@ def test_audit_log_visibility_and_visitor_constraints(api_client):
     # Cloned metadata keeps enum schemas on public while moving tables to vis schema
     cloned = _clone_business_metadata("vis_0123456789abcdef")
     assert "vis_0123456789abcdef.purchase_orders" in cloned.tables
+    assert "vis_0123456789abcdef.weld_screenings" in cloned.tables
+    assert "vis_0123456789abcdef.machines" in cloned.tables
+    assert "vis_0123456789abcdef.ml_replenishment" in cloned.tables
     po_tbl = cloned.tables["vis_0123456789abcdef.purchase_orders"]
     assert po_tbl.c.status.type.schema == "public"
 
@@ -484,3 +489,21 @@ def test_audit_log_visibility_and_visitor_constraints(api_client):
     assert res["dropped_sandboxes"] == 1
     api_client.refresh(sb)
     assert sb.status == "EXPIRED"
+
+
+def test_p3_roles_and_api_key_forbidden_permissions(api_client):
+    from app.shared.security.policy import API_KEY_FORBIDDEN_PERMISSIONS
+
+    for p in ("qcai:review", "maint:ack", "maint:wo_write", "maint:dismiss"):
+        assert p in API_KEY_FORBIDDEN_PERMISSIONS
+    assert "qcai:ingest" not in API_KEY_FORBIDDEN_PERMISSIONS
+    assert "insight:ingest" not in API_KEY_FORBIDDEN_PERMISSIONS
+
+    me_perms, me_own = resolve_role_permissions(["MAINTENANCE_ENGINEER"])
+    assert {"machine:read", "maint:read", "maint:ack", "maint:wo_write", "pr:create", "pr:read"}.issubset(me_perms)
+    assert "maint:dismiss" not in me_perms
+    assert "machine:write" not in me_perms
+    assert "pr:read" in me_own
+
+    ms_perms, _ = resolve_role_permissions(["MAINTENANCE_SUPERVISOR"])
+    assert {"machine:write", "maint:dismiss"}.issubset(ms_perms)

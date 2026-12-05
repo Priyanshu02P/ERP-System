@@ -1,10 +1,11 @@
 """
 Generates the Role x Permission markdown matrix from `app/shared/security/policy.py`
-and optionally verifies it matches `specs/p1.md` (spec section 6 / 18).
+and writes/verifies `docs/RBAC_MATRIX.md`.
 
 Usage:
     python -m scripts.generate_rbac_docs          # print markdown table
-    python -m scripts.generate_rbac_docs --check  # exit non-zero if specs/p1.md drifted
+    python -m scripts.generate_rbac_docs --write  # write docs/RBAC_MATRIX.md
+    python -m scripts.generate_rbac_docs --check  # exit non-zero if docs/RBAC_MATRIX.md drifted
 """
 
 import argparse
@@ -26,14 +27,16 @@ COLUMNS: list[tuple[str, Role]] = [
     ("QCI", Role.QC_INSPECTOR),
     ("QCS", Role.QC_SUPERVISOR),
     ("REQ", Role.REQUESTER),
+    ("ME", Role.MAINTENANCE_ENGINEER),
+    ("MS", Role.MAINTENANCE_SUPERVISOR),
     ("VIS", Role.VISITOR),
 ]
 
 
 def render_matrix_rows() -> list[str]:
     lines = [
-        "| Permission | ADM | MGR | OFF | WH | QCI | QCS | REQ | VIS | VIS excl. |",
-        "|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|",
+        "| Permission | ADM | MGR | OFF | WH | QCI | QCS | REQ | ME | MS | VIS | VIS excl. |",
+        "|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|",
     ]
     for perm in PERMISSIONS:
         cells = []
@@ -53,24 +56,49 @@ def render_matrix_rows() -> list[str]:
     return lines
 
 
+def render_document() -> str:
+    header = [
+        "# RBAC Role × Permission Matrix",
+        "",
+        f"Generated from `backend/app/shared/security/policy.py` ({len(COLUMNS)} roles, {len(PERMISSIONS)} permissions).",
+        "",
+        "Columns: `ADM` = ADMIN, `MGR` = PURCHASE_MANAGER, `OFF` = PURCHASE_OFFICER, `WH` = WAREHOUSE, "
+        "`QCI` = QC_INSPECTOR, `QCS` = QC_SUPERVISOR, `REQ` = REQUESTER, `ME` = MAINTENANCE_ENGINEER, "
+        "`MS` = MAINTENANCE_SUPERVISOR, `VIS` = VISITOR.",
+        "",
+    ]
+    return "\n".join(header + render_matrix_rows()) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Generate or check RBAC matrix markdown from policy.py")
-    parser.add_argument("--check", action="store_true", help="Verify specs/p1.md matches policy.py")
+    parser.add_argument("--check", action="store_true", help="Verify docs/RBAC_MATRIX.md matches policy.py")
+    parser.add_argument("--write", action="store_true", help="Write docs/RBAC_MATRIX.md")
     args = parser.parse_args(argv)
 
     generated = "\n".join(render_matrix_rows())
+    doc_path = Path(__file__).resolve().parents[2] / "docs" / "RBAC_MATRIX.md"
+
+    if args.write:
+        doc_path.write_text(render_document(), encoding="utf-8")
+        print(f"Wrote {doc_path}")
+        return 0
+
     if not args.check:
         print(generated)
         return 0
 
-    spec_path = Path(__file__).resolve().parents[2] / "specs" / "p1.md"
-    text = spec_path.read_text(encoding="utf-8")
-    normalized_spec = "\n".join(line.strip() for line in text.splitlines())
+    if not doc_path.exists():
+        print(f"Missing RBAC matrix doc: {doc_path}", file=sys.stderr)
+        return 1
+
+    text = doc_path.read_text(encoding="utf-8")
+    normalized_doc = "\n".join(line.strip() for line in text.splitlines())
     for line in generated.splitlines():
-        if line not in normalized_spec:
-            print(f"Drift detected in specs/p1.md for line:\n  {line}", file=sys.stderr)
+        if line not in normalized_doc:
+            print(f"Drift detected in {doc_path} for line:\n  {line}", file=sys.stderr)
             return 1
-    print("OK: specs/p1.md role x permission matrix matches policy.py")
+    print("OK: docs/RBAC_MATRIX.md role x permission matrix matches policy.py")
     return 0
 
 

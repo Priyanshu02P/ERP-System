@@ -21,8 +21,13 @@ import Quotations from './pages/Quotations';
 import PurchaseOrders from './pages/PurchaseOrders';
 import GoodsReceipts from './pages/GoodsReceipts';
 import QualityInspections from './pages/QualityInspections';
+import WeldScreening from './pages/WeldScreening';
 import VendorInvoices from './pages/VendorInvoices';
+import PriceAnomalies from './pages/PriceAnomalies';
 import Suppliers from './pages/Suppliers';
+import Machines from './pages/Machines';
+import MaintenanceAlerts from './pages/MaintenanceAlerts';
+import WorkOrders from './pages/WorkOrders';
 import ModelDocs from './pages/ModelDocs';
 
 function AuthenticatedShell() {
@@ -69,7 +74,7 @@ function AuthenticatedShell() {
       <main className="main">
         <SandboxBanner />
         {page === 'dashboard' && <Dashboard onNavigate={navigate} onOpenReceive={() => inventoryRef.current?.openReceive()} />}
-        {page === 'inventory' && <Inventory ref={inventoryRef} />}
+        {page === 'inventory' && <Inventory ref={inventoryRef} onNavigate={navigate} navParams={navParams} />}
         {page === 'products' && <Products />}
         {page === 'logs' && <Logs />}
         {page === 'proc-overview' && <ProcurementOverview onNavigate={navigate} />}
@@ -79,9 +84,14 @@ function AuthenticatedShell() {
         {page === 'purchase-orders' && <PurchaseOrders onNavigate={navigate} navParams={navParams} />}
         {page === 'goods-receipts' && <GoodsReceipts onNavigate={navigate} navParams={navParams} />}
         {page === 'quality-inspections' && <QualityInspections onNavigate={navigate} navParams={navParams} />}
+        {page === 'weld-screening' && <WeldScreening onNavigate={navigate} navParams={navParams} />}
         {page === 'vendor-invoices' && <VendorInvoices onNavigate={navigate} navParams={navParams} />}
-        {page === 'suppliers' && <Suppliers />}
-        {page === 'model-docs' && <ModelDocs onNavigate={navigate} />}
+        {page === 'price-anomalies' && <PriceAnomalies onNavigate={navigate} />}
+        {page === 'suppliers' && <Suppliers onNavigate={navigate} />}
+        {page === 'machines' && <Machines onNavigate={navigate} />}
+        {page === 'maint-alerts' && <MaintenanceAlerts onNavigate={navigate} />}
+        {page === 'maint-work-orders' && <WorkOrders onNavigate={navigate} />}
+        {page === 'model-docs' && <ModelDocs onNavigate={navigate} navParams={navParams} />}
         {page === 'admin-iam' && <AdminIAM />}
       </main>
       <ActionModal />

@@ -569,10 +569,14 @@ const MAINT_MODULE = {
   name: 'Maintenance',
   short: 'Maintenance',
   icon: '\u2699',
-  planned: true,
+  planned: false,
   summary:
-    'This ERP does not have a maintenance module yet. The predictive-maintenance model is documented here so it has a home when one is added. It was built and tested on NASA\u2019s public turbofan-engine benchmark, not on your machines.',
-  pages: [],
+    'Predictive maintenance domain (Machines, Alerts, Work Orders) powered by pre-run NASA C-MAPSS turbofan benchmark trajectories as a replay demonstration — not your real plant sensors.',
+  pages: [
+    { id: 'machines', label: 'Machines' },
+    { id: 'maint-alerts', label: 'Alerts' },
+    { id: 'maint-work-orders', label: 'Work Orders' },
+  ],
   models: [
     {
       id: 'pm-rul',

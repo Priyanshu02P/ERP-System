@@ -1,5 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MODULES, OVERVIEW, GLOSSARY, STATUS } from '../data/modelDocs';
+
+const MODEL_PLATFORM_LINKS = {
+  'qa-weld': { page: 'weld-screening', label: 'Weld Screening' },
+  'pm-rul': { page: 'machines', label: 'Machines & Health' },
+  'wms-demand': { page: 'inventory', params: { tab: 'replenishment' }, label: 'Forecast & Replenishment' },
+  'wms-replenish': { page: 'inventory', params: { tab: 'replenishment' }, label: 'Forecast & Replenishment' },
+  'proc-leadtime': { page: 'purchase-orders', label: 'Purchase Orders' },
+  'proc-defect': { page: 'purchase-orders', label: 'Purchase Orders' },
+  'proc-compliance': { page: 'purchase-orders', label: 'Purchase Orders' },
+  'proc-price': { page: 'price-anomalies', label: 'Price Anomalies' },
+  'proc-spend': { page: 'proc-overview', label: 'Procurement Overview' },
+  'proc-supplier-risk': { page: 'suppliers', label: 'Suppliers' },
+};
 
 /* ------------------------------------------------------------------ small building blocks */
 
@@ -178,8 +191,9 @@ function Chips({ items }) {
   return <div className="md-chips">{items.map((t, i) => <span className="md-chip" key={i}>{t}</span>)}</div>;
 }
 
-function ModelCard({ m }) {
+function ModelCard({ m, onNavigate }) {
   const hasStats = m.highlights && m.highlights.length > 0;
+  const link = MODEL_PLATFORM_LINKS[m.id];
   return (
     <article className="card md-model" id={m.id}>
       <div className="md-model-head">
@@ -187,7 +201,18 @@ function ModelCard({ m }) {
           <h3>{m.name}</h3>
           <p className="md-tagline">{m.tagline}</p>
         </div>
-        <StatusBadge status={m.status} />
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          {link && onNavigate && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => onNavigate(link.page, link.params)}
+            >
+              See it in the platform ({link.label}) →
+            </button>
+          )}
+          <StatusBadge status={m.status} />
+        </div>
       </div>
       <p className="md-dataset"><span>Data</span>{m.dataset}</p>
 
@@ -292,7 +317,7 @@ function ModuleView({ mod, onNavigate }) {
         </div>
       )}
 
-      {mod.models.map(m => <ModelCard key={m.id} m={m} />)}
+      {mod.models.map(m => <ModelCard key={m.id} m={m} onNavigate={onNavigate} />)}
     </div>
   );
 }
@@ -360,10 +385,20 @@ function OverviewView({ onOpen }) {
   );
 }
 
-export default function ModelDocs({ onNavigate }) {
+export default function ModelDocs({ onNavigate, navParams }) {
   const [tab, setTab] = useState('overview');
   const tabs = [{ id: 'overview', label: 'Overview' }, ...MODULES.map(m => ({ id: m.id, label: m.short, count: m.models.length }))];
   const active = MODULES.find(m => m.id === tab);
+
+  useEffect(() => {
+    if (navParams?.modelId) {
+      const owner = MODULES.find(mod => mod.models.some(m => m.id === navParams.modelId));
+      if (owner) {
+        setTab(owner.id);
+        setTimeout(() => document.getElementById(navParams.modelId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      }
+    }
+  }, [navParams]);
 
   const select = id => { setTab(id); window.scrollTo({ top: 0 }); };
 

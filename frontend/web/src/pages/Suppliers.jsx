@@ -4,16 +4,24 @@ import { useToast } from '../state/ToastContext';
 import { api } from '../api';
 import { labelize } from '../utils/format';
 import { PBadge } from '../components/Badges';
+import { DemoDataRibbon } from '../components/ModelInsightsUI';
 import Modal from '../components/Modal';
 
 const CATEGORIES = ['STEEL', 'STAINLESS_STEEL', 'ALUMINIUM', 'HARDWARE', 'POWDER_COATING', 'PACKAGING', 'LOGISTICS', 'CONSUMABLES', 'OTHER'];
 
-export default function Suppliers() {
-  const { suppliers, manufacturers, loadSuppliers } = useAppData();
+export default function Suppliers({ onNavigate }) {
+  const { suppliers, manufacturers, supplierRisks, loadSuppliers } = useAppData();
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [fCat, setFCat] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
+  const [riskDetail, setRiskDetail] = useState(null);
+
+  const riskBySupId = useMemo(() => {
+    const m = {};
+    (supplierRisks || []).forEach((r) => { m[r.supplier_id] = r; });
+    return m;
+  }, [supplierRisks]);
 
   const categories = useMemo(() => [...new Set(suppliers.map(s => s.category))].sort(), [suppliers]);
 
@@ -55,26 +63,65 @@ export default function Suppliers() {
       </div>
       <div className="table-container">
         <table>
-          <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Contact</th><th>Payment terms</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Contact</th><th>Payment terms</th><th>Risk band</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={7}><div className="empty-state"><div className="empty-icon">⚑</div><p>No suppliers match your filters.</p></div></td></tr>
-            ) : rows.map(s => (
+              <tr><td colSpan={8}><div className="empty-state"><div className="empty-icon">⚑</div><p>No suppliers match your filters.</p></div></td></tr>
+            ) : rows.map(s => {
+              const r = riskBySupId[s.id];
+              return (
               <tr key={s.id}>
                 <td className="mono">{s.code}</td>
                 <td>{s.name}</td>
                 <td>{labelize(s.category)}</td>
                 <td>{s.contact_person || '—'}{s.phone ? <div className="product-sub">{s.phone}</div> : null}</td>
                 <td>{s.default_payment_terms || '—'}</td>
+                <td>
+                  {r ? (
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setRiskDetail({ supplier: s, risk: r })}>
+                      <PBadge status={r.band} /> <span className="mono">{Math.round(r.risk_percentile)}th</span>
+                    </button>
+                  ) : <span className="hint-text">—</span>}
+                </td>
                 <td>{s.is_active ? <span className="pbadge pbadge-good">Active</span> : <span className="pbadge pbadge-neutral">Inactive</span>}</td>
                 <td><div className="cell-actions">
                   <button className="btn btn-secondary btn-sm" onClick={() => toggleActive(s.id, !s.is_active)}>{s.is_active ? 'Deactivate' : 'Activate'}</button>
                 </div></td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
+
+      {riskDetail && (
+        <Modal open onClose={() => setRiskDetail(null)} title={`Supplier risk — ${riskDetail.supplier.name}`}>
+          <DemoDataRibbon
+            isSimulated={riskDetail.risk.is_simulated}
+            modelStatus="pending"
+            text={riskDetail.risk.directional_note}
+            modelId="proc-supplier-risk"
+            onOpenDocs={(p, params) => { setRiskDetail(null); onNavigate?.(p, params); }}
+          />
+          <div className="p3-kv" style={{ marginBottom: '0.8rem' }}>
+            <span>Risk score</span>
+            <span><PBadge status={riskDetail.risk.band} /> <strong className="mono">{riskDetail.risk.risk_percentile}th percentile</strong></span>
+          </div>
+          <div className="detail-section-label">KPI contributions</div>
+          <div className="md-bars">
+            {Object.entries(riskDetail.risk.contributions || {}).map(([k, val]) => (
+              <div className="md-bar-row" key={k}>
+                <div className="md-bar-label">{labelize(k.toUpperCase())}</div>
+                <div className="md-bar-track"><div className="md-bar-fill" style={{ width: `${Math.min(100, val * 2)}%`, background: 'var(--warning)' }} /></div>
+                <div className="md-bar-val mono">{val}</div>
+              </div>
+            ))}
+          </div>
+          <div className="modal-footer">
+            <button type="button" className="btn btn-secondary" onClick={() => setRiskDetail(null)}>Close</button>
+          </div>
+        </Modal>
+      )}
 
       {createOpen && (
         <SupplierCreateModal

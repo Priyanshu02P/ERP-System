@@ -1,6 +1,32 @@
 # Changelog
 
-All notable changes implementing `specs/p1.md` and `specs/p2.md` (Authentication, RBAC, Identity, Segregation of Duties, Visitor Sandbox, and Audit Trail) are documented here.
+All notable changes implementing `specs/p1.md`, `specs/p2.md` (Authentication, RBAC, Identity, Segregation of Duties, Visitor Sandbox, and Audit Trail), and `specs/p3.md` (Model Integration Layer) are documented here.
+
+## 2026-12-05 — Model Integration Layer (`specs/p3.md`)
+
+### Foundation, Registry, Loader & RBAC (`backend/app/analytics/`, `backend/app/shared/`)
+- Added `backend/app/analytics/` domain with `model_registry/` (`MlModel`, `MlModelRun`, `ModelRegistryService`, `/api/v1/analytics/*`), `provider.py` (`InferenceProvider` protocol, `ReplayProvider`, `LiveProvider`), and `loader/` (`PackLoaderService`, CLI `python -m app.analytics.loader {load,build-weld-predictions,build-procurement-demo,seed-scenario}`).
+- Added pre-run demo pack in `ml_artifacts/` (`pack.json`, `weld/` with 11 generated 640×640 PNGs + `predictions.jsonl` + `deployment_config.json`, `maintenance/` with 8 C-MAPSS-mapped machines + trajectories + `post_service.csv`, `wms/` with `sku_map.json`, `forecast.csv`, `replenishment.csv`, and `procurement/` synthetic CSVs) and mounted `./ml_artifacts:/data/ml_artifacts:ro` in `docker-compose.yml`.
+- Extended `backend/app/config.py` with `ml_provider`, `ml_artifacts_dir`, `qc_ai_enforcement`, `weld_pass_spot_check_rate`, `maint_alert_min_tier`, `maint_replay_max_step`, and `insight_stale_days`.
+- Expanded `backend/app/shared/security/policy.py` with 2 new roles (`MAINTENANCE_ENGINEER`, `MAINTENANCE_SUPERVISOR`; 8 → 10) and 11 new permissions (`qcai:*`, `machine:*`, `maint:*`, `insight:*`; 60 → 71; note: `specs/p3.md` §5.1–§5.2 listed 11 permissions while prose mentioned 72 — implemented the exact 11 permissions in the spec grant table), updated `VISITOR_EXCLUDED_PERMISSIONS` (`qcai:ingest`, `insight:ingest`) and `API_KEY_FORBIDDEN_PERMISSIONS` (`qcai:review`, `maint:ack`, `maint:wo_write`, `maint:dismiss`), and generated `docs/RBAC_MATRIX.md` via `backend/scripts/generate_rbac_docs.py`.
+- Added Spec P3 enums (per-table `prediction_source` enums) in `backend/app/shared/enums.py` and 16 `BUSINESS` audit actions in `backend/app/shared/transaction_logger.py`.
+
+### Phase 1: Weld Screening & QC Integration (`backend/app/quality/`)
+- Added `app/quality/weld_screening/` (`WeldImage`, `WeldPrediction`, `WeldScreening`, `WeldReview`, `WeldScreeningService`, `/api/v1/weld-screenings/*`, `/api/v1/weld-library`, `/api/v1/weld-images/{id}/file`) with path-traversal containment, spot-check sampling, risk-sorted review queue, comment rules, `SoD-8`, live agreement stats (`n < 30` percentage suppression), and JSONL feedback export.
+- Integrated `screening_id` into `QualityInspectionItemCreate` and `QualityInspectionService.create_qc()` (`Weld visual inspection` `parameter_results` row, `409 ai_evidence_conflict` + `QC_AI_CONFLICT_BLOCKED` when `ACCEPT` meets `NOT_OK`, `QC_AI_ENFORCEMENT=off|warn|strict` + `QC_AI_SKIPPED`, and `weld_screenings.qc_item_id` linkage).
+
+### Phase 2: Predictive Maintenance (`backend/app/maintenance/`)
+- Added `app/maintenance/` with `machine/` (`Machine`, `MachineSparePart`, `MachineService`), `health/` (`MachineHealthSnapshot`, `HealthService`), `alert/` (`MaintenanceAlert`, `AlertService`), and `work_order/` (`MaintenanceWorkOrder`, `WorkOrderService`, `/api/v1/maintenance/kpis`).
+- Implemented C-MAPSS risk-tier and confidence calculations, single-active-alert deduplication/escalation, low-confidence `needs_verification` guard (never auto-CRITICAL), `SoD-7` on CRITICAL alert dismissal, post-service trajectory reset on WO completion, and net-of-available-stock `DRAFT` spare-part PR creation (`SoD-9`).
+
+### Phase 3: WMS & Procurement Insights (`backend/app/analytics/insights/`)
+- Added `MlDemandForecast`, `MlReplenishment`, `MlPoRisk`, `MlSupplierRisk`, `MlSpendForecast`, `MlPriceAnomaly`, and `InsightService` (`/api/v1/insights/*`).
+- Implemented live staleness detection (`insight_stale_days`), open-PO netting (`order_up_to - (available_stock + open_po_qty)`), grade-C bulk-PR rejection, explicit `acknowledge_stale` check, simulated PO/Supplier/Spend insights, and Price Anomaly disposition labeling + JSONL export.
+
+### Migrations, Frontend, Tests & Docs
+- Added 5 chained Alembic revisions (`p3_00_model_registry` → `p3_01_weld_screening` → `p3_02_maintenance` → `p3_03_insights` → `p3_04_iam_permissions`) and registered all models in `app/db/model_registry.py`.
+- Added shared UI components (`ModelInsightsUI.jsx`), new pages (`WeldScreening.jsx`, `Machines.jsx`, `MaintenanceAlerts.jsx`, `WorkOrders.jsx`, `Replenishment.jsx`, `PriceAnomalies.jsx`), aligned `QualityInspections.jsx` & `GoodsReceipts.jsx` to backend contracts with AI evidence/chips, embedded risk panels in `PurchaseOrders.jsx`, `Suppliers.jsx`, `ProcurementOverview.jsx`, `Dashboard.jsx`, added deep links in `ModelDocs.jsx`, updated `AdminIAM.jsx` & `Sidebar.jsx`, and rebuilt `frontend/dist/`.
+- Added unit/service tests (`test_pack_loader_service.py`, `test_weld_screening_service.py`, `test_maintenance_service.py`, `test_insight_service.py`), HTTP end-to-end smoke walk (`test_p3_e2e_workflow.py`), updated `test_iam_rbac.py`, and updated `README.md`, `docs/HIGH_LEVEL_ARCHITECTURE.md`, `docs/API.md`, `docs/BUSINESS_DECISIONS.md`, `n8n/workflows/README.md`, and `docs/modules/*/LOW_LEVEL_DESIGN.md`.
 
 ## 2026-12-04 — Authentication, RBAC, Identity, SoD & Visitor Sandbox
 

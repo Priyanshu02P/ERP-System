@@ -50,6 +50,9 @@ services:
       VISITOR_SANDBOX_SOURCE: ${VISITOR_SANDBOX_SOURCE:-snapshot}
       BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      ML_PROVIDER: ${ML_PROVIDER:-replay}
+      ML_ARTIFACTS_DIR: /data/ml_artifacts
+      QC_AI_ENFORCEMENT: ${QC_AI_ENFORCEMENT:-warn}
     ports:
       - "8000:8000"
     volumes:
@@ -57,6 +60,7 @@ services:
       - ./backend/alembic:/code/alembic
       - ./backend/tests:/code/tests
       - ./frontend:/code/frontend
+      - ./ml_artifacts:/data/ml_artifacts:ro
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
   # n8n:

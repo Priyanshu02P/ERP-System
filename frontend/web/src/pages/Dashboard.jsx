@@ -1,15 +1,18 @@
 import { useAppData } from '../state/AppDataContext';
+import { useAuth } from '../state/AuthContext';
 import { useToast } from '../state/ToastContext';
 import { fmtNum } from '../utils/format';
 
 export default function Dashboard({ onNavigate, onOpenReceive }) {
-  const { products, inventory, logs, triggerSeed } = useAppData();
+  const { products, inventory, logs, maintKPIs, replenishment, triggerSeed } = useAppData();
+  const { hasPerm } = useAuth();
   const toast = useToast();
 
   const totalRecords = inventory.length;
   const totalUnits = inventory.reduce((sum, i) => sum + Number(i.quantity), 0);
   const flagged = inventory.filter(i => i.status !== 'OK').length;
   const recent = logs.slice(0, 6);
+  const netOrdersCount = (replenishment?.items || []).filter(i => i.net_order_qty > 0).length;
 
   const doSeed = async (clean) => {
     try {
@@ -40,6 +43,22 @@ export default function Dashboard({ onNavigate, onOpenReceive }) {
         <div className="stat-card"><span className="stat-label">Stock records</span><span className="stat-val">{totalRecords}</span></div>
         <div className="stat-card"><span className="stat-label">Units on hand</span><span className="stat-val">{fmtNum(totalUnits)}</span></div>
         <div className="stat-card"><span className="stat-label">On hold / flagged</span><span className="stat-val">{flagged}</span></div>
+        {maintKPIs && (
+          <div className="stat-card" style={{ cursor: 'pointer' }} onClick={() => onNavigate('machines')}>
+            <span className="stat-label">Machines at HIGH or above</span>
+            <span className="stat-val">{maintKPIs.machines_high_or_above}</span>
+            <span className="stat-hint">{maintKPIs.open_alerts_total} open alert(s)</span>
+          </div>
+        )}
+        {hasPerm('insight:read') && replenishment && (
+          <div className="stat-card" style={{ cursor: 'pointer' }} onClick={() => onNavigate('inventory', { tab: 'replenishment' })}>
+            <span className="stat-label">Model-recommended orders</span>
+            <span className="stat-val">{netOrdersCount}</span>
+            <span className="stat-hint">
+              {replenishment.stale ? `Stale (${replenishment.data_through})` : 'Fresh run'}
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="dash-grid">

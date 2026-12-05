@@ -1,0 +1,3 @@
+po_number,product_code,anomaly_score,reason,unit_price,reference_price,quantity,disposition
+PO-2026-00001,PROD-008,0.912,overpay (+38% vs quotation reference),1450.0,1050.0,24.0,PENDING
+PO-2026-00002,PROD-010,0.745,qty_spike (2.4x median order qty),620.0,610.0,40.0,PENDING

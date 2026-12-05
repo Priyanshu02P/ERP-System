@@ -25,3 +25,6 @@ class GoodsReceiptRepository(BaseRepository[GoodsReceipt]):
 
     def get_by_po(self, po_id: int) -> List[GoodsReceipt]:
         return self.db.query(GoodsReceipt).filter(GoodsReceipt.po_id == po_id).all()
+
+    def get_by_number(self, grn_number: str) -> GoodsReceipt | None:
+        return self.db.query(GoodsReceipt).filter(GoodsReceipt.grn_number == grn_number).first()

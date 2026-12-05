@@ -55,7 +55,9 @@ Every `httpRequest` node sends `Authorization: Bearer {{ $env.ERP_API_KEY_<WORKF
 - **A workflow that calls `/goods-receipts` or `/quality-inspections`.** GRN and QC recording stay
   human actions performed through the UI/warehouse team directly against the API — there's no bot in
   the loop for "goods physically arrived" or "this passed inspection", since those are judgment calls
-  made standing in front of the delivery, not something a chat message should trigger.
+  made standing in front of the delivery, not something a chat message should trigger. (An optional
+  camera-station workflow may call `POST /api/v1/weld-screenings/ingest` with a scoped key holding
+  `qcai:ingest`, landing records in `PENDING_REVIEW` — it must never call `/quality-inspections`.)
 - **Anything that writes with a status the API itself wouldn't allow.** No workflow ever tries to set a
   status field directly — every write is a normal `POST`/`PUT` to an action endpoint
   (`/confirm`, `/select`, `/match`, ...), so `ConflictError`/`ValidationError` protect these workflows

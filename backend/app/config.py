@@ -1,5 +1,9 @@
+from pathlib import Path
 from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+_DEFAULT_ML_ARTIFACTS_DIR = str(Path(__file__).resolve().parents[2] / "ml_artifacts")
 
 
 class Settings(BaseSettings):
@@ -35,6 +39,15 @@ class Settings(BaseSettings):
     visitor_account_default_days: int = 7
     visitor_account_max_days: int = 30
     visitor_rate_limit_per_min: int = 120
+
+    # Analytics / Model Integration Layer (Spec P3)
+    ml_provider: str = "replay"  # replay | live
+    ml_artifacts_dir: str = _DEFAULT_ML_ARTIFACTS_DIR
+    qc_ai_enforcement: str = "warn"  # off | warn | strict
+    weld_pass_spot_check_rate: float = 0.10
+    maint_alert_min_tier: str = "HIGH"
+    maint_replay_max_step: int = 100
+    insight_stale_days: int = 30
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

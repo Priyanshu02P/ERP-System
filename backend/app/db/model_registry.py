@@ -30,6 +30,22 @@ from app.wms.inventory.models import Inventory
 from app.wms.goods_receipt.models import GoodsReceipt, GoodsReceiptItem
 
 from app.quality.inspection.models import QualityInspection, QualityInspectionItem
+from app.quality.weld_screening.models import WeldImage, WeldPrediction, WeldReview, WeldScreening
+
+from app.maintenance.machine.models import Machine, MachineSparePart
+from app.maintenance.health.models import MachineHealthSnapshot
+from app.maintenance.alert.models import MaintenanceAlert
+from app.maintenance.work_order.models import MaintenanceWorkOrder
+
+from app.analytics.model_registry.models import MlModel, MlModelRun
+from app.analytics.insights.models import (
+    MlDemandForecast,
+    MlPoRisk,
+    MlPriceAnomaly,
+    MlReplenishment,
+    MlSpendForecast,
+    MlSupplierRisk,
+)
 
 from app.iam.models import ApiKey, AuditLog, Sandbox, User, UserRole, UserSession
 
@@ -59,6 +75,23 @@ __all__ = [
     "GoodsReceiptItem",
     "QualityInspection",
     "QualityInspectionItem",
+    "WeldImage",
+    "WeldPrediction",
+    "WeldScreening",
+    "WeldReview",
+    "Machine",
+    "MachineSparePart",
+    "MachineHealthSnapshot",
+    "MaintenanceAlert",
+    "MaintenanceWorkOrder",
+    "MlModel",
+    "MlModelRun",
+    "MlDemandForecast",
+    "MlReplenishment",
+    "MlPoRisk",
+    "MlSupplierRisk",
+    "MlSpendForecast",
+    "MlPriceAnomaly",
     "User",
     "UserRole",
     "UserSession",

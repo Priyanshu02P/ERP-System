@@ -1,10 +1,19 @@
 from datetime import date
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.quality.inspection.models import QualityInspection, QualityInspectionItem
-from app.shared.enums import GRNStatus, QCDisposition, QCItemDisposition, InventoryStatus
+from app.quality.weld_screening.models import WeldReview, WeldScreening
+from app.shared.enums import (
+    GRNStatus,
+    InventoryStatus,
+    QCDisposition,
+    QCItemDisposition,
+    WeldHumanVerdict,
+    WeldScreeningStatus,
+)
 from app.shared.mixins import utcnow
 from app.quality.inspection.repository import QualityInspectionRepository
 from app.wms.goods_receipt.repository import GoodsReceiptRepository
@@ -161,12 +170,93 @@ class QualityInspectionService(BaseService[QualityInspection]):
 
         grn_items_by_id = {item.id: item for item in grn.items}
         qc_items: List[QualityInspectionItem] = []
+        linked_screenings: List[tuple[QualityInspectionItem, WeldScreening]] = []
+        enforcement_mode = (settings.qc_ai_enforcement or "warn").strip().lower()
+
         for line in data.items:
             grn_item = grn_items_by_id.get(line.grn_item_id)
             if grn_item is None:
                 raise ValidationError(
                     f"GoodsReceiptItem id={line.grn_item_id} does not belong to GRN id={grn.id}"
                 )
+
+            param_results: Optional[List[dict[str, Any]]] = (
+                list(line.parameter_results) if line.parameter_results else None
+            )
+
+            if line.screening_id is not None:
+                screening = self.db.get(WeldScreening, line.screening_id)
+                if screening is None or screening.grn_item_id != grn_item.id:
+                    raise ConflictError(
+                        f"WeldScreening id={line.screening_id} does not belong to GRN item id={grn_item.id}."
+                    )
+                if screening.status != WeldScreeningStatus.REVIEWED:
+                    raise ConflictError(
+                        f"WeldScreening {screening.ws_number} must be REVIEWED before attaching to QC "
+                        f"(current status: {screening.status.value})."
+                    )
+                reviews = (
+                    self.db.query(WeldReview)
+                    .filter(WeldReview.screening_id == screening.id)
+                    .all()
+                )
+                ok_count = sum(1 for r in reviews if r.human_verdict == WeldHumanVerdict.OK)
+                not_ok_count = sum(1 for r in reviews if r.human_verdict == WeldHumanVerdict.NOT_OK)
+
+                if not_ok_count > 0 and line.disposition == QCItemDisposition.ACCEPT:
+                    log_transaction(
+                        TransactionAction.QC_AI_CONFLICT_BLOCKED,
+                        "QualityInspection",
+                        grn.id,
+                        {
+                            "grn_item_id": grn_item.id,
+                            "screening_id": screening.id,
+                            "ws_number": screening.ws_number,
+                            "not_ok_count": not_ok_count,
+                        },
+                    )
+                    raise ConflictError(
+                        f"AI evidence conflict: weld screening {screening.ws_number} has {not_ok_count} "
+                        "NOT_OK image(s); ACCEPT disposition is blocked (choose DEVIATION or REJECT).",
+                        code="ai_evidence_conflict",
+                    )
+
+                sim_tag = ", simulated" if screening.is_simulated else ""
+                weld_row = {
+                    "parameter": "Weld visual inspection",
+                    "spec": "No Bad Weld / Defect",
+                    "observed": (
+                        f"{len(reviews)} images: {ok_count} OK, {not_ok_count} NOT_OK "
+                        f"(run {screening.run_id}{sim_tag})"
+                    ),
+                    "result": "FAIL" if not_ok_count > 0 else "PASS",
+                }
+                param_results = (param_results or []) + [weld_row]
+            else:
+                existing_screening = (
+                    self.db.query(WeldScreening)
+                    .filter(WeldScreening.grn_item_id == grn_item.id)
+                    .order_by(WeldScreening.id.desc())
+                    .first()
+                )
+                if existing_screening is not None:
+                    if enforcement_mode == "strict":
+                        raise ConflictError(
+                            f"Weld screening {existing_screening.ws_number} exists for GRN item "
+                            f"id={grn_item.id} and must be reviewed and attached (QC_AI_ENFORCEMENT=strict)."
+                        )
+                    elif enforcement_mode == "warn":
+                        log_transaction(
+                            TransactionAction.QC_AI_SKIPPED,
+                            "QualityInspection",
+                            grn.id,
+                            {
+                                "grn_item_id": grn_item.id,
+                                "screening_id": existing_screening.id,
+                                "ws_number": existing_screening.ws_number,
+                            },
+                        )
+                screening = None
 
             manufacturer_id = None
             if line.disposition in _STOCK_DISPOSITIONS:
@@ -175,7 +265,7 @@ class QualityInspectionService(BaseService[QualityInspection]):
 
             qc_item = QualityInspectionItem(
                 grn_item_id=grn_item.id,
-                parameter_results=line.parameter_results,
+                parameter_results=param_results,
                 disposition=line.disposition,
                 accepted_quantity=line.accepted_quantity or 0,
                 rejected_quantity=line.rejected_quantity or 0,
@@ -192,6 +282,8 @@ class QualityInspectionService(BaseService[QualityInspection]):
                 self._create_inventory_for_line(grn, grn_item, qc_item)
 
             qc_items.append(qc_item)
+            if screening is not None:
+                linked_screenings.append((qc_item, screening))
 
         overall = self._resolve_overall_disposition([item.disposition for item in data.items])
 
@@ -208,6 +300,12 @@ class QualityInspectionService(BaseService[QualityInspection]):
         )
         qc.items = qc_items
         created = self.repository.create(qc)
+
+        if linked_screenings:
+            for qc_item, screening in linked_screenings:
+                screening.qc_item_id = qc_item.id
+                self.db.add(screening)
+            self.db.commit()
 
         grn.status = GRNStatus.QC_IN_PROGRESS
         self.grn_repository.update(grn)

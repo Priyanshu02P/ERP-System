@@ -12,6 +12,8 @@ const ALL_ROLES = [
   'WAREHOUSE',
   'QC_INSPECTOR',
   'QC_SUPERVISOR',
+  'MAINTENANCE_ENGINEER',
+  'MAINTENANCE_SUPERVISOR',
   'REQUESTER',
   'VISITOR',
 ];
@@ -28,8 +30,14 @@ const SAFE_API_KEY_PERMS = [
   'quotation:ingest',
   'po:read',
   'po:confirm',
+  'qcai:read',
+  'qcai:ingest',
   'invoice:read',
   'invoice:ingest',
+  'machine:read',
+  'maint:read',
+  'insight:read',
+  'insight:ingest',
   'dashboard:read',
   'sandbox:manage',
 ];

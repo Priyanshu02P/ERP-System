@@ -15,8 +15,16 @@ const PROCUREMENT_ITEMS = [
   { id: 'purchase-orders', icon: '⎘', label: 'Purchase Orders', perm: 'po:read' },
   { id: 'goods-receipts', icon: '⇩', label: 'Goods Receipts', perm: 'grn:read' },
   { id: 'quality-inspections', icon: '✓', label: 'Quality Checks', perm: 'qc:read' },
+  { id: 'weld-screening', icon: '◎', label: 'Weld Screening', perm: 'qcai:read' },
   { id: 'vendor-invoices', icon: '▤', label: 'Vendor Invoices', perm: 'invoice:read' },
+  { id: 'price-anomalies', icon: '⚠', label: 'Price Anomalies', allPerms: ['insight:read', 'po:read'] },
   { id: 'suppliers', icon: '⚑', label: 'Suppliers', perm: 'supplier:read' },
+];
+
+const MAINTENANCE_ITEMS = [
+  { id: 'machines', icon: '⚙', label: 'Machines', perm: 'machine:read' },
+  { id: 'maint-alerts', icon: '⚡', label: 'Alerts', perm: 'maint:read' },
+  { id: 'maint-work-orders', icon: '⚒', label: 'Work Orders', perm: 'maint:read' },
 ];
 
 const INTELLIGENCE_ITEMS = [
@@ -33,6 +41,7 @@ export default function Sidebar({ page, onNavigate, onOpenChangePassword }) {
   const isVisible = (item) => {
     if (item.perm) return hasPerm(item.perm);
     if (item.anyPerms) return hasAnyPerm(...item.anyPerms);
+    if (item.allPerms) return item.allPerms.every(p => hasPerm(p));
     return true;
   };
 
@@ -70,6 +79,7 @@ export default function Sidebar({ page, onNavigate, onOpenChangePassword }) {
 
       <NavGroup label="Workspace" items={WORKSPACE_ITEMS} />
       <NavGroup label="Procurement" items={PROCUREMENT_ITEMS} />
+      <NavGroup label="Maintenance" items={MAINTENANCE_ITEMS} />
       <NavGroup label="Intelligence" items={INTELLIGENCE_ITEMS} />
       <NavGroup label="Administration" items={ADMIN_ITEMS} />
 

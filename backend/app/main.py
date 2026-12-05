@@ -30,6 +30,15 @@ from app.wms.inventory import api as inventory_api
 from app.wms.goods_receipt import api as goods_receipt_api
 
 from app.quality.inspection import api as quality_inspection_api
+from app.quality.weld_screening import api as weld_screening_api
+
+from app.maintenance.machine import api as machine_api
+from app.maintenance.health import api as machine_health_api
+from app.maintenance.alert import api as maintenance_alert_api
+from app.maintenance.work_order import api as maintenance_work_order_api
+
+from app.analytics.model_registry import api as analytics_registry_api
+from app.analytics.insights import api as analytics_insights_api
 
 from app.platform.search import api as search_api
 from app.platform.logs import api as logs_api
@@ -99,6 +108,17 @@ app.include_router(goods_receipt_api.router, prefix=settings.api_v1_prefix)
 
 # quality
 app.include_router(quality_inspection_api.router, prefix=settings.api_v1_prefix)
+app.include_router(weld_screening_api.router, prefix=settings.api_v1_prefix)
+
+# maintenance
+app.include_router(machine_api.router, prefix=settings.api_v1_prefix)
+app.include_router(machine_health_api.router, prefix=settings.api_v1_prefix)
+app.include_router(maintenance_alert_api.router, prefix=settings.api_v1_prefix)
+app.include_router(maintenance_work_order_api.router, prefix=settings.api_v1_prefix)
+
+# analytics
+app.include_router(analytics_registry_api.router, prefix=settings.api_v1_prefix)
+app.include_router(analytics_insights_api.router, prefix=settings.api_v1_prefix)
 
 # platform
 app.include_router(search_api.router, prefix=settings.api_v1_prefix)

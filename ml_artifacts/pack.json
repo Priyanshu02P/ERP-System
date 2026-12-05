@@ -1,0 +1,76 @@
+{
+  "pack_version": "1",
+  "created": "2026-12-05",
+  "runs": [
+    {
+      "model": "qa-weld",
+      "run_id": "demo-weld-001",
+      "run_date": "2026-12-05",
+      "data_through": null,
+      "is_simulated": true
+    },
+    {
+      "model": "pm-rul",
+      "run_id": "demo-pm-001",
+      "run_date": "2026-12-05",
+      "data_through": null,
+      "is_simulated": true
+    },
+    {
+      "model": "wms-demand",
+      "run_id": "20260919-095409",
+      "run_date": "2026-09-19",
+      "data_through": "2025-12",
+      "is_simulated": true
+    },
+    {
+      "model": "wms-replenish",
+      "run_id": "20260919-095409",
+      "run_date": "2026-09-19",
+      "data_through": "2025-12",
+      "is_simulated": true
+    },
+    {
+      "model": "proc-leadtime",
+      "run_id": "demo-proc-001",
+      "run_date": "2026-12-05",
+      "data_through": null,
+      "is_simulated": true
+    },
+    {
+      "model": "proc-defect",
+      "run_id": "demo-proc-001",
+      "run_date": "2026-12-05",
+      "data_through": null,
+      "is_simulated": true
+    },
+    {
+      "model": "proc-compliance",
+      "run_id": "demo-proc-001",
+      "run_date": "2026-12-05",
+      "data_through": null,
+      "is_simulated": true
+    },
+    {
+      "model": "proc-price",
+      "run_id": "demo-proc-001",
+      "run_date": "2026-12-05",
+      "data_through": null,
+      "is_simulated": true
+    },
+    {
+      "model": "proc-spend",
+      "run_id": "demo-proc-001",
+      "run_date": "2026-12-05",
+      "data_through": null,
+      "is_simulated": true
+    },
+    {
+      "model": "proc-supplier-risk",
+      "run_id": "demo-proc-001",
+      "run_date": "2026-12-05",
+      "data_through": null,
+      "is_simulated": true
+    }
+  ]
+}

@@ -7,7 +7,7 @@
 > handler actually validates/does, see the matching
 > [module low-level doc](./modules/).
 
-**139 endpoints** across 19 resources. Every `/api/v1` route requires an authenticated principal (cookie session or `Authorization: Bearer` API key) unless marked **Public**, and enforces an explicit RBAC permission (see `app/shared/security/policy.py`).
+**187 endpoints** across 26 resources. Every `/api/v1` route requires an authenticated principal (cookie session or `Authorization: Bearer` API key) unless marked **Public**, and enforces an explicit RBAC permission (see `app/shared/security/policy.py`).
 
 ## Contents
 
@@ -32,6 +32,14 @@
   - [Goods Receipts](#goods-receipts)
 - [Quality](#quality)
   - [Quality Inspections](#quality-inspections)
+  - [Weld Screening](#weld-screening)
+- [Maintenance](#maintenance)
+  - [Machines & Health](#machines--health)
+  - [Maintenance Alerts](#maintenance-alerts)
+  - [Maintenance Work Orders](#maintenance-work-orders)
+- [Analytics](#analytics)
+  - [Model Registry & Pack Loader](#model-registry--pack-loader)
+  - [Insights (WMS & Procurement)](#insights-wms--procurement)
 - [Platform](#platform)
   - [Search & Utilities](#search-utilities)
   - [Transaction Logs](#transaction-logs)
@@ -277,6 +285,90 @@
 | `POST` | `/api/v1/quality-inspections` | Create Qc |
 | `GET` | `/api/v1/quality-inspections/{qc_id}` | Get Qc |
 | `POST` | `/api/v1/quality-inspections/{qc_id}/approve-deviation` | Approve Deviation |
+
+### Weld Screening
+*`app/quality/weld_screening/api.py`*
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/weld-screenings` | List Weld Screenings (`qcai:read`) |
+| `GET` | `/api/v1/weld-screenings/queue` | Cross-GRN Review Queue (`qcai:read`) |
+| `GET` | `/api/v1/weld-screenings/stats` | Live Human-AI Agreement Stats (`qcai:read`) |
+| `GET` | `/api/v1/weld-screenings/feedback.jsonl` | Export Human Review Feedback JSONL (`qcai:review`) |
+| `POST` | `/api/v1/weld-screenings/ingest` | Ingest Weld Predictions (`qcai:ingest`) |
+| `GET` | `/api/v1/weld-screenings/{screening_id}` | Get Screening Detail (`qcai:read`) |
+| `PUT` | `/api/v1/weld-screenings/{screening_id}/images/{image_id}/review` | Record Image Verdict (`qcai:review`) |
+| `POST` | `/api/v1/weld-screenings/{screening_id}/complete` | Complete Screening + SoD-8 (`qcai:review`) |
+| `GET` | `/api/v1/weld-library` | Standalone Weld Library (`qcai:read`) |
+| `GET` | `/api/v1/weld-images/{image_id}/file` | Authenticated Weld Image Stream (`qcai:read`) |
+
+## Maintenance
+
+### Machines & Health
+*`app/maintenance/machine/api.py`, `app/maintenance/health/api.py`*
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/machines` | List Machines (`machine:read`) |
+| `POST` | `/api/v1/machines` | Create Machine (`machine:write`) |
+| `GET` | `/api/v1/machines/{machine_id}` | Get Machine (`machine:read`) |
+| `PUT` | `/api/v1/machines/{machine_id}` | Update Machine (`machine:write`) |
+| `POST` | `/api/v1/machines/{machine_id}/replay/advance` | Advance Replay Cursor (`machine:write`) |
+| `GET` | `/api/v1/machines/{machine_id}/spare-parts` | Get Machine Spare Parts (`machine:read`) |
+| `PUT` | `/api/v1/machines/{machine_id}/spare-parts` | Set Machine Spare Parts (`machine:write`) |
+| `GET` | `/api/v1/machines/{machine_id}/health` | Latest Health Snapshot (`maint:read`) |
+| `GET` | `/api/v1/machines/{machine_id}/health/history` | Health Snapshot History (`maint:read`) |
+
+### Maintenance Alerts
+*`app/maintenance/alert/api.py`*
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/maintenance-alerts` | List Maintenance Alerts (`maint:read`) |
+| `GET` | `/api/v1/maintenance-alerts/{alert_id}` | Get Alert (`maint:read`) |
+| `POST` | `/api/v1/maintenance-alerts/{alert_id}/ack` | Acknowledge Alert (`maint:ack`) |
+| `POST` | `/api/v1/maintenance-alerts/{alert_id}/dismiss` | Dismiss / Propose Dismissal (`maint:ack`) |
+| `POST` | `/api/v1/maintenance-alerts/{alert_id}/approve-dismissal` | Approve CRITICAL Dismissal + SoD-7 (`maint:dismiss`) |
+
+### Maintenance Work Orders
+*`app/maintenance/work_order/api.py`*
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/maintenance-work-orders` | List Work Orders (`maint:read`) |
+| `POST` | `/api/v1/maintenance-work-orders` | Create Work Order (`maint:wo_write`) |
+| `GET` | `/api/v1/maintenance-work-orders/{wo_id}` | Get Work Order (`maint:read`) |
+| `POST` | `/api/v1/maintenance-work-orders/{wo_id}/start` | Start Work Order (`maint:wo_write`) |
+| `POST` | `/api/v1/maintenance-work-orders/{wo_id}/complete` | Complete Work Order + Reset Health (`maint:wo_write`) |
+| `POST` | `/api/v1/maintenance-work-orders/{wo_id}/spare-parts-requisition` | Create Net-of-Stock Spare-Part Draft PR (`maint:wo_write` + `pr:create`) |
+| `GET` | `/api/v1/maintenance/kpis` | Maintenance KPIs (`dashboard:read`) |
+
+## Analytics
+
+### Model Registry & Pack Loader
+*`app/analytics/model_registry/api.py`*
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/analytics/models` | List Registered Models |
+| `GET` | `/api/v1/analytics/runs` | List Model Runs |
+| `POST` | `/api/v1/analytics/runs/load` | Validate & Load Pre-run Pack (`insight:ingest`) |
+
+### Insights (WMS & Procurement)
+*`app/analytics/insights/api.py`*
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/insights/replenishment` | Replenishment with Staleness & Open-PO Netting (`insight:read`) |
+| `GET` | `/api/v1/insights/demand-forecast/{product_id}` | 12-Month Demand Forecast vs Plan (`insight:read`) |
+| `POST` | `/api/v1/insights/replenishment/draft-pr` | Create Netted Draft PR (`insight:read` + `pr:create`) |
+| `GET` | `/api/v1/insights/po/{po_id}/risk` | Simulated PO Lead-Time, Defect & Breach Risk (`insight:read` + `po:read`) |
+| `GET` | `/api/v1/insights/po-risks` | List PO Risk Insights (`insight:read` + `po:read`) |
+| `GET` | `/api/v1/insights/suppliers/risk` | Simulated Supplier Risk Bands (`insight:read` + `po:read`) |
+| `GET` | `/api/v1/insights/spend-forecast` | Simulated 3-Month Spend Forecast (`insight:read` + `po:read`) |
+| `GET` | `/api/v1/insights/price-anomalies` | Ranked Price Anomaly Queue (`insight:read` + `po:read`) |
+| `GET` | `/api/v1/insights/price-anomalies/export.jsonl` | Export Labelled Anomalies JSONL (`insight:read` + `po:read`) |
+| `POST` | `/api/v1/insights/price-anomalies/{anomaly_id}/disposition` | Label Anomaly (`insight:read` + `po:read`) |
 
 ## Platform
 

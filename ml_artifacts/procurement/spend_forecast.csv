@@ -1,0 +1,4 @@
+month,category,forecast_spend,ci_low,ci_high,currency
+2027-01,ALL,54200.0,45528.0,63956.0,INR
+2027-02,ALL,58900.0,49476.0,69502.0,INR
+2027-03,ALL,61500.0,51660.0,72570.0,INR
